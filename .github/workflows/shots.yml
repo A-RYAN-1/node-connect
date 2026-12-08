@@ -1,0 +1,32 @@
+name: UI shots
+on:
+  push:
+    branches: ["heavy/**"]
+permissions:
+  contents: read
+jobs:
+  shots:
+    strategy:
+      matrix:
+        size: [{ w: 1440, h: 900 }, { w: 390, h: 844 }]
+    runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_REGISTRY_ADDRESS: "0x6c03e1B8273F0Dd3A6d4d7E28B21d15Ad9e71802"
+      NEXT_PUBLIC_TOKEN_ADDRESS: "0xC6a2fbCB19E29371a35Bf721559902843F6e09b0"
+      NEXT_PUBLIC_MINING_ADDRESS: "0xcB3e522516E30436358D0622874BE358C0ea661f"
+      NEXT_PUBLIC_REGISTRY_START_BLOCK: "3839041"
+      NEXT_PUBLIC_NETWORK: hoodi
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: mkdir -p shots
+      - run: E2E_SHOTS=shots E2E_WIDTH=${{ matrix.size.w }} E2E_HEIGHT=${{ matrix.size.h }} npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots-${{ matrix.size.w }}
+          path: shots
