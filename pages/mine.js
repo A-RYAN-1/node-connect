@@ -63,6 +63,7 @@ const Mine = () => {
   if (!account) {
     body = (
       <EmptyState
+        icon="wallet"
         title="Connect your wallet"
         text="Mining pays tokens for conversations, so the site needs to know who you are."
       />
@@ -70,6 +71,7 @@ const Mine = () => {
   } else if (!unlocked) {
     body = (
       <EmptyState
+        icon="lock"
         title="Sign in to see your claims"
         text="One signature proves the address is yours. Nothing is sent to the chain."
       >

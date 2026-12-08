@@ -5,7 +5,7 @@ import { useRouter } from "next/router";
 import { ChatAppContext } from "../Context/ChatAppContext";
 import { NETWORK } from "../Context/config";
 import { formatTime, shortAddress } from "../Utils/apiFeature";
-import { Avatar, EmptyState, GroupDialog, Spinner } from "../Components/index";
+import { Avatar, EmptyState, GroupDialog, Skeleton, Spinner } from "../Components/index";
 
 const BackIcon = () => (
   <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -412,12 +412,21 @@ const Chat = () => {
     return () => clearInterval(timer);
   }, [account, refreshReads]);
 
-  if (!ready) return <div className="page" />;
+  if (!ready) {
+    return (
+      <div className="page">
+        <div className="panel">
+          <Skeleton />
+        </div>
+      </div>
+    );
+  }
 
   if (!account) {
     return (
       <div className="page">
         <EmptyState
+          icon="wallet"
           title="Chat that pays you back"
           text={`Connect your wallet to message friends on the ${NETWORK.chainName} network. Messages are end-to-end encrypted.`}
         >
@@ -439,6 +448,7 @@ const Chat = () => {
     return (
       <div className="page">
         <EmptyState
+          icon="people"
           title="One step left"
           text="Create an account to pick the name your friends will see. Use the Create account button at the top right."
         />
@@ -457,7 +467,7 @@ const Chat = () => {
             <div className="side-empty">
               <p>You have no friends yet. A friendship starts with a request and needs the other person to accept.</p>
               <p>
-                <Link href="/alluser" className="btn btn-small" style={{ marginTop: 12 }}>
+                <Link href="/alluser" className="btn btn-small side-cta">
                   Find people
                 </Link>
               </p>

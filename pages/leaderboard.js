@@ -17,6 +17,7 @@ const Leaderboard = () => {
 
       {leaderboard.length === 0 ? (
         <EmptyState
+          icon="board"
           title="Nobody here yet"
           text={
             account

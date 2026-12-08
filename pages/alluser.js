@@ -68,11 +68,13 @@ const AllUser = () => {
 
       {!account || !userName ? (
         <EmptyState
+          icon="wallet"
           title="Sign in first"
           text="Connect your wallet and create an account to add friends."
         />
       ) : others.length === 0 ? (
         <EmptyState
+          icon="people"
           title="No one left to add"
           text="Everyone who has joined is already your friend. Ask someone to create an account."
         />
