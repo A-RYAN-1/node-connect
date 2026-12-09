@@ -128,7 +128,7 @@ async function main() {
   const browser = await chromium.launch({ channel: process.env.E2E_CHANNEL || "chrome" });
   try {
     const open = async (key) => {
-      const context = await browser.newContext({ viewport: { width: Number(process.env.E2E_WIDTH) || 1280, height: Number(process.env.E2E_HEIGHT) || 800 } });
+      const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
       const address = await installWallet(context, key);
       const page = await context.newPage();
       page.setDefaultTimeout(60000);
@@ -157,13 +157,9 @@ async function main() {
     await bob.page.goto(`${base}/alluser`, { waitUntil: "domcontentloaded" });
     await bob.page.getByRole("button", { name: "Accept" }).click();
     await bob.page.locator("a:visible", { hasText: /^Chat$/ }).first().click();
-    try {
-      await bob.page.getByRole("link", { name: /Alice/ }).click({ timeout: 15000 });
-    } catch (e) {
-      await shot(bob.page, "99-fail-bob");
-      console.log("FAILURL", bob.page.url());
-      console.log("FAILTEXT", (await bob.page.locator("body").innerText()).slice(0, 600).replace(/\n/g, " | "));
-      throw e;
+    // On a phone the list and the thread are separate screens: the thread may already be open.
+    if (!bob.page.url().includes("address=")) {
+      await bob.page.getByRole("link", { name: /Alice/ }).click();
     }
 
     // Bob unlocks and sends; Alice unlocks and reads the decrypted text.
