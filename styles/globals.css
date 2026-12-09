@@ -528,6 +528,21 @@ input {
   font-variant-numeric: tabular-nums;
 }
 
+.day-sep {
+  align-self: center;
+  margin: var(--space-3) 0 var(--space-1);
+}
+
+.day-sep span {
+  display: inline-block;
+  padding: 2px var(--space-3);
+  border-radius: 999px;
+  background: var(--surface-2, var(--border));
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
 .bubble.pending {
   opacity: 0.6;
 }
