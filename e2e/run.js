@@ -157,7 +157,10 @@ async function main() {
     await bob.page.goto(`${base}/alluser`, { waitUntil: "domcontentloaded" });
     await bob.page.getByRole("button", { name: "Accept" }).click();
     await bob.page.locator("a:visible", { hasText: /^Chat$/ }).first().click();
-    await bob.page.getByRole("link", { name: /Alice/ }).click();
+    // On a phone the list and the thread are separate screens: the thread may already be open.
+    if (!bob.page.url().includes("address=")) {
+      await bob.page.getByRole("link", { name: /Alice/ }).click();
+    }
 
     // Bob unlocks and sends; Alice unlocks and reads the decrypted text.
     await bob.page.getByRole("button", { name: "Unlock messages" }).click();
