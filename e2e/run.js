@@ -156,7 +156,7 @@ async function main() {
 
     await bob.page.goto(`${base}/alluser`, { waitUntil: "domcontentloaded" });
     await bob.page.getByRole("button", { name: "Accept" }).click();
-    await bob.page.getByRole("link", { name: "Chat" }).first().click();
+    await bob.page.locator("a:visible", { hasText: /^Chat$/ }).first().click();
     await bob.page.getByRole("link", { name: /Alice/ }).click();
 
     // Bob unlocks and sends; Alice unlocks and reads the decrypted text.
@@ -206,7 +206,7 @@ async function main() {
     await alice.page.getByText("Request sent").waitFor();
     await carol.page.goto(`${base}/alluser`, { waitUntil: "domcontentloaded" });
     await carol.page.getByRole("button", { name: "Accept" }).click();
-    await carol.page.getByRole("link", { name: "Chat" }).first().click();
+    await carol.page.locator("a:visible", { hasText: /^Chat$/ }).first().click();
 
     const unlockGroups = async (who) => {
       await who.page.goto(base, { waitUntil: "domcontentloaded" });
