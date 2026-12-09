@@ -4,7 +4,7 @@ import { useRouter } from "next/router";
 
 import { ChatAppContext } from "../Context/ChatAppContext";
 import { NETWORK } from "../Context/config";
-import { formatTime, shortAddress } from "../Utils/apiFeature";
+import { formatClock, formatDayLabel, shortAddress } from "../Utils/apiFeature";
 import { Avatar, EmptyState, GroupDialog, Skeleton, Spinner } from "../Components/index";
 
 const BackIcon = () => (
@@ -25,19 +25,23 @@ const Bubbles = ({ messages, pending, account, labelFor, retryMessage, dismissMe
   const seenId = Math.max(0, ...messages.filter((m) => same(m.sender, account) && m.id <= seenUpTo).map((m) => m.id));
   return (
     <>
-      {messages.map((m) => (
-        <div
-          key={m.id}
-          className={`bubble ${same(m.sender, account) ? "mine" : ""} ${m.readable ? "" : "unreadable"}`}
-        >
-          {labelFor && !same(m.sender, account) && <div className="bubble-author">{labelFor(m.sender)}</div>}
-          {m.text}
-          <div className="bubble-meta">
-            {formatTime(m.timestamp)}
-            {m.id === seenId && " \u00b7 Seen"}
-          </div>
-        </div>
-      ))}
+      {messages.map((m, i) => {
+        const label = formatDayLabel(m.timestamp);
+        const newDay = i === 0 || label !== formatDayLabel(messages[i - 1].timestamp);
+        return (
+          <React.Fragment key={m.id}>
+            {newDay && <div className="day-sep"><span>{label}</span></div>}
+            <div className={`bubble ${same(m.sender, account) ? "mine" : ""} ${m.readable ? "" : "unreadable"}`}>
+              {labelFor && !same(m.sender, account) && <div className="bubble-author">{labelFor(m.sender)}</div>}
+              {m.text}
+              <div className="bubble-meta">
+                {formatClock(m.timestamp)}
+                {m.id === seenId && " \u00b7 Seen"}
+              </div>
+            </div>
+          </React.Fragment>
+        );
+      })}
       {pending.map((m) => (
         <div key={m.id} className={`bubble mine pending ${m.state}`}>
           {m.text}
