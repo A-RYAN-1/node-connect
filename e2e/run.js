@@ -128,7 +128,7 @@ async function main() {
   const browser = await chromium.launch({ channel: process.env.E2E_CHANNEL || "chrome" });
   try {
     const open = async (key) => {
-      const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+      const context = await browser.newContext({ viewport: { width: Number(process.env.E2E_WIDTH) || 1280, height: Number(process.env.E2E_HEIGHT) || 800 } });
       const address = await installWallet(context, key);
       const page = await context.newPage();
       page.setDefaultTimeout(60000);
