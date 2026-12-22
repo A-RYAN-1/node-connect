@@ -144,14 +144,14 @@ async function main() {
       await page.getByRole("button", { name: "Create account" }).first().click();
       await page.getByLabel("Name").fill(name);
       await page.getByRole("dialog").getByRole("button", { name: "Create account" }).click();
-      await page.getByRole("heading", { name: "Friends" }).waitFor();
+      await page.getByRole("heading", { name: "Chats" }).waitFor();
     }
     await shot(alice.page, "01-friends-empty");
 
     // Alice asks Bob; Bob accepts.
     await alice.page.goto(`${base}/alluser`, { waitUntil: "domcontentloaded" });
-    await alice.page.getByRole("button", { name: "Send request" }).click();
-    await alice.page.getByText("Request sent").waitFor();
+    await alice.page.getByRole("button", { name: "Add", exact: true }).click();
+    await alice.page.getByText("Requested").waitFor();
     await shot(alice.page, "02-request-sent");
 
     await bob.page.goto(`${base}/alluser`, { waitUntil: "domcontentloaded" });
@@ -205,19 +205,19 @@ async function main() {
     await carol.page.getByRole("button", { name: "Create account" }).first().click();
     await carol.page.getByLabel("Name").fill("Carol");
     await carol.page.getByRole("dialog").getByRole("button", { name: "Create account" }).click();
-    await carol.page.getByRole("heading", { name: "Friends" }).waitFor();
+    await carol.page.getByRole("heading", { name: "Chats" }).waitFor();
 
     await alice.page.goto(`${base}/alluser`, { waitUntil: "domcontentloaded" });
-    await alice.page.getByRole("button", { name: "Send request" }).click();
-    await alice.page.getByText("Request sent").waitFor();
+    await alice.page.getByRole("button", { name: "Add", exact: true }).click();
+    await alice.page.getByText("Requested").waitFor();
     await carol.page.goto(`${base}/alluser`, { waitUntil: "domcontentloaded" });
     await carol.page.getByRole("button", { name: "Accept" }).click();
     await carol.page.locator("a:visible", { hasText: /^Chat$/ }).first().click();
 
     const unlockGroups = async (who) => {
       await who.page.goto(base, { waitUntil: "domcontentloaded" });
-      await who.page.getByRole("region", { name: "Groups" }).getByRole("button", { name: "Unlock" }).click();
-      await who.page.getByRole("region", { name: "Groups" }).getByRole("button", { name: "Unlock" }).waitFor({ state: "detached" });
+      await who.page.getByRole("complementary", { name: "Chats" }).getByRole("button", { name: "Unlock" }).click();
+      await who.page.getByRole("complementary", { name: "Chats" }).getByRole("button", { name: "Unlock" }).waitFor({ state: "detached" });
     };
     await unlockGroups(alice);
     await alice.page.getByRole("button", { name: "New group" }).click();
@@ -254,6 +254,7 @@ async function main() {
     await shot(alice.page, "07-group-members");
     await alice.page.getByRole("button", { name: "Remove Carol" }).click();
     await alice.page.getByRole("button", { name: "Remove Carol" }).waitFor({ state: "detached" });
+    await alice.page.getByRole("button", { name: "Done" }).click();
     await alice.page.getByLabel("Message").fill("carol is out");
     await alice.page.getByRole("button", { name: "Send" }).click();
     await bob.page.locator(".bubble", { hasText: "carol is out" }).waitFor();

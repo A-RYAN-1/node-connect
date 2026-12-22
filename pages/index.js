@@ -1,11 +1,11 @@
-import React, { useContext, useEffect, useRef, useState } from "react";
+import React, { useCallback, useContext, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 
 import { ChatAppContext } from "../Context/ChatAppContext";
 import { NETWORK } from "../Context/config";
-import { formatClock, formatDayLabel, shortAddress } from "../Utils/apiFeature";
-import { Avatar, EmptyState, GroupDialog, Skeleton, Spinner } from "../Components/index";
+import { formatClock, formatDayLabel, formatListTime, shortAddress } from "../Utils/apiFeature";
+import { Avatar, EmptyState, GroupDialog, Icon, Skeleton, Spinner } from "../Components/index";
 
 const BackIcon = () => (
   <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -210,14 +210,22 @@ const Conversation = ({ name, address }) => {
 };
 
 // The owner adds friends and removes members; removing starts a new room key.
-const Members = ({ group }) => {
+const Members = ({ group, onClose }) => {
   const { friendLists, addMember, removeMember, busy, nameOf } = useContext(ChatAppContext);
   const [choice, setChoice] = useState("");
   const working = busy === "group";
   const addable = friendLists.filter((f) => !group.members.some((m) => same(m, f.address)));
 
+  useEffect(() => {
+    const onKey = (e) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
   return (
-    <div className="members" aria-label="Members">
+    <div className="scrim">
+    <div className="panel dialog members" role="dialog" aria-modal="true" aria-labelledby="members-title">
+      <h2 id="members-title">Members</h2>
       <ul className="member-list">
         {group.members.map((m) => (
           <li key={m} className="member">
@@ -267,6 +275,12 @@ const Members = ({ group }) => {
           ? "A new member reads messages from now on. Removing someone starts a new room key they never receive."
           : "Only the owner can add or remove people."}
       </p>
+      <div className="dialog-actions">
+        <button type="button" className="btn" onClick={onClose}>
+          Done
+        </button>
+      </div>
+    </div>
     </div>
   );
 };
@@ -274,6 +288,7 @@ const Members = ({ group }) => {
 const GroupConversation = ({ id }) => {
   const end = useRef(null);
   const [showMembers, setShowMembers] = useState(false);
+  const closeMembers = useCallback(() => setShowMembers(false), []);
   const {
     account,
     groups,
@@ -341,8 +356,8 @@ const GroupConversation = ({ id }) => {
           <button
             type="button"
             className="btn btn-small head-action"
-            aria-expanded={showMembers}
-            onClick={() => setShowMembers((v) => !v)}
+            aria-haspopup="dialog"
+            onClick={() => setShowMembers(true)}
           >
             Members
           </button>
@@ -360,7 +375,7 @@ const GroupConversation = ({ id }) => {
         </div>
       ) : (
         <>
-          {showMembers && <Members group={group} />}
+          {showMembers && <Members group={group} onClose={closeMembers} />}
           <div className="messages" key={key}>
             {groupMsg.length === 0 && mine.length === 0 && (
               <p className="side-empty">
@@ -388,7 +403,7 @@ const GroupConversation = ({ id }) => {
 };
 
 const Chat = () => {
-  const { account, userName, ready, friendLists, people, connectWallet, connecting, groups, unlocked, unlock, unlocking, loadGroups, unread, refreshReads } =
+  const { account, userName, ready, friendLists, people, connectWallet, connecting, groups, unlocked, unlock, unlocking, loadGroups, unread, previewOf, refreshReads } =
     useContext(ChatAppContext);
   const [creating, setCreating] = useState(false);
   const incoming = people.filter((p) => p.relation === "incoming").length;
@@ -462,12 +477,59 @@ const Chat = () => {
 
   const open = Boolean(address || groupId);
 
+  // Friends and groups in one list, the newest conversation first.
+  const chats = [
+    ...friendLists.map((f) => ({
+      key: f.address,
+      name: f.name,
+      avatar: f.address,
+      current: address.toLowerCase() === f.address.toLowerCase(),
+      href: { pathname: "/", query: { name: f.name, address: f.address } },
+      unread: unread.direct[f.address.toLowerCase()],
+      empty: shortAddress(f.address),
+      ...previewOf({ address: f.address }),
+    })),
+    ...groups.map((g) => ({
+      key: `group-${g.id}`,
+      name: g.name,
+      avatar: `group-${g.id}`,
+      current: groupId === g.id,
+      href: { pathname: "/", query: { group: g.id } },
+      unread: unread.groups[g.id],
+      empty: `${g.members.length} members`,
+      ...previewOf({ group: g }),
+    })),
+  ].sort((a, b) => b.time - a.time || a.name.localeCompare(b.name));
+
   return (
     <div className="page">
       <div className={`panel chat ${open ? "has-chat" : ""}`}>
         <aside className="chat-side" aria-label="Chats">
-          <h1 className="side-title">Friends</h1>
-          {friendLists.length === 0 ? (
+          <div className="side-head">
+            <h1 className="side-title">Chats</h1>
+            {unlocked && friendLists.length > 0 && (
+              <button type="button" className="btn btn-small new-group" onClick={() => setCreating(true)}>
+                <Icon name="people" size={18} />
+                New group
+              </button>
+            )}
+          </div>
+          {!unlocked && friendLists.length > 0 && (
+            <div className="unlock-banner">
+              <Icon name="lock" size={18} />
+              <p>Unlock to see previews and groups.</p>
+              <button type="button" className="btn btn-small" onClick={unlock} disabled={unlocking}>
+                {unlocking && <Spinner />}
+                {unlocking ? "Check MetaMask" : "Unlock"}
+              </button>
+            </div>
+          )}
+          {incoming > 0 && (
+            <Link href="/alluser" className="request-banner">
+              {incoming} friend {incoming === 1 ? "request is" : "requests are"} waiting
+            </Link>
+          )}
+          {chats.length === 0 ? (
             <div className="side-empty">
               <p>You have no friends yet. A friendship starts with a request and needs the other person to accept.</p>
               <p>
@@ -478,76 +540,23 @@ const Chat = () => {
             </div>
           ) : (
             <ul className="friend-list">
-              {friendLists.map((f) => (
-                <li key={f.address}>
-                  <Link
-                    className="friend"
-                    aria-current={address.toLowerCase() === f.address.toLowerCase()}
-                    href={{ pathname: "/", query: { name: f.name, address: f.address } }}
-                  >
-                    <Avatar name={f.name} address={f.address} />
+              {chats.map((c) => (
+                <li key={c.key}>
+                  <Link className="friend" aria-current={c.current} href={c.href}>
+                    <Avatar name={c.name} address={c.avatar} />
                     <span className="friend-text">
-                      <span className="friend-name">{f.name}</span>
-                      <span className="friend-address">{shortAddress(f.address)}</span>
+                      <span className="friend-name">{c.name}</span>
+                      <span className={c.text ? "friend-preview" : "friend-address"}>{c.text || c.empty}</span>
                     </span>
-                    <Unread count={unread.direct[f.address.toLowerCase()]} />
+                    <span className="friend-end">
+                      <span className="friend-time">{formatListTime(c.time)}</span>
+                      <Unread count={c.unread} />
+                    </span>
                   </Link>
                 </li>
               ))}
             </ul>
           )}
-          {incoming > 0 && (
-            <p className="side-empty">
-              <Link href="/alluser">
-                {incoming} friend {incoming === 1 ? "request is" : "requests are"} waiting
-              </Link>
-            </p>
-          )}
-
-          <section className="group-section" aria-label="Groups">
-            <div className="side-head">
-              <h2 className="side-title">Groups</h2>
-              {unlocked && friendLists.length > 0 && (
-                <button type="button" className="btn btn-small" onClick={() => setCreating(true)}>
-                  New group
-                </button>
-              )}
-            </div>
-            {!unlocked ? (
-              <div className="side-empty">
-                <p>Group names are encrypted, so unlock your messages to see yours.</p>
-                <button type="button" className="btn btn-small" onClick={unlock} disabled={unlocking}>
-                  {unlocking && <Spinner />}
-                  {unlocking ? "Check MetaMask" : "Unlock"}
-                </button>
-              </div>
-            ) : groups.length === 0 ? (
-              <p className="side-empty">
-                {friendLists.length === 0
-                  ? "Add a friend first, then start a group."
-                  : "No groups yet. Start one with the friends you pick."}
-              </p>
-            ) : (
-              <ul className="friend-list">
-                {groups.map((g) => (
-                  <li key={g.id}>
-                    <Link
-                      className="friend"
-                      aria-current={groupId === g.id}
-                      href={{ pathname: "/", query: { group: g.id } }}
-                    >
-                      <Avatar name={g.name} address={`group-${g.id}`} />
-                      <span className="friend-text">
-                        <span className="friend-name">{g.name}</span>
-                        <span className="friend-address">{g.members.length} members</span>
-                      </span>
-                      <Unread count={unread.groups[g.id]} />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
         </aside>
 
         {groupId ? (

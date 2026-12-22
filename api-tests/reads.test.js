@@ -106,12 +106,27 @@ test("group unread counts follow the key versions a member holds", async () => {
   assert.deepEqual((await unread(a)).groups, { [id]: 1 });
   await c.c.call("POST", "/api/reads", { group: id, upTo: first.id });
   assert.deepEqual((await unread(c)).groups, { [id]: 1 });
+  const newestIn = async (p) => (await p.c.call("GET", "/api/reads")).json.latest.groups[id];
+  assert.equal((await newestIn(c)).ciphertext, cipher("two"));
   // removing c moves the room to key version 2: c stops counting and cannot mark new messages
   const remaining = [a, b].map((p) => ({ member: p.address, wrapped: wrapped(`v2-${p.address.slice(2, 8)}`) }));
   assert.equal((await a.c.call("DELETE", "/api/groups/members", { group: id, member: c.address, keys: remaining })).status, 200);
   const later = await post(a, 2, "after removal");
   assert.deepEqual((await unread(c)).groups, {});
+  assert.equal(await newestIn(c), undefined);
+  assert.equal((await newestIn(b)).id, later.id);
   assert.equal((await c.c.call("POST", "/api/reads", { group: id, upTo: later.id })).status, 404);
   const stranger = await who();
   assert.equal((await stranger.c.call("POST", "/api/reads", { group: id, upTo: first.id })).status, 404);
+});
+
+test("the chat list gets the newest message of my own chats only", async () => {
+  const [a, b, c] = [await who(), await who(), await who()];
+  await say(a, b, "first");
+  const newest = await say(b, a, "second");
+  const latest = async (p) => (await p.c.call("GET", "/api/reads")).json.latest.direct;
+  assert.equal((await latest(a))[b.address].id, newest.id);
+  assert.equal((await latest(b))[a.address].id, newest.id);
+  assert.equal((await latest(a))[b.address].ciphertext, cipher("second"));
+  assert.deepEqual(await latest(c), {});
 });

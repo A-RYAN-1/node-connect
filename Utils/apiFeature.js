@@ -111,6 +111,13 @@ export const formatTime = (seconds) => {
 export const formatClock = (seconds) => timeFormat.format(new Date(Number(seconds) * 1000));
 
 // "Today", "Yesterday" or "12 Oct 2026": the label of a day section in a thread.
+// Chat list time: the clock for today, else "Yesterday" or the date.
+export const formatListTime = (seconds) => {
+  if (!seconds) return "";
+  const label = formatDayLabel(seconds);
+  return label === "Today" ? formatClock(seconds) : label;
+};
+
 export const formatDayLabel = (seconds) => {
   const date = new Date(Number(seconds) * 1000);
   const day = (d) => d.toDateString();
