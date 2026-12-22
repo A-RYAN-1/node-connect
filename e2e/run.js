@@ -144,7 +144,7 @@ async function main() {
       await page.getByRole("button", { name: "Create account" }).first().click();
       await page.getByLabel("Name").fill(name);
       await page.getByRole("dialog").getByRole("button", { name: "Create account" }).click();
-      await page.getByRole("heading", { name: "Chats" }).waitFor();
+      await page.getByRole("heading", { name: "Chats", exact: true }).waitFor();
     }
     await shot(alice.page, "01-friends-empty");
 
@@ -205,7 +205,7 @@ async function main() {
     await carol.page.getByRole("button", { name: "Create account" }).first().click();
     await carol.page.getByLabel("Name").fill("Carol");
     await carol.page.getByRole("dialog").getByRole("button", { name: "Create account" }).click();
-    await carol.page.getByRole("heading", { name: "Chats" }).waitFor();
+    await carol.page.getByRole("heading", { name: "Chats", exact: true }).waitFor();
 
     await alice.page.goto(`${base}/alluser`, { waitUntil: "domcontentloaded" });
     await alice.page.getByRole("button", { name: "Add", exact: true }).click();
