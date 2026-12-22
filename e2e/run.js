@@ -87,7 +87,7 @@ const installWallet = async (context, key) => {
   return wallet.address;
 };
 
-const shot = (page, name) => (SHOTS ? page.screenshot({ path: path.join(SHOTS, `${name}.png`) }) : null);
+const shot = (page, name) => (SHOTS ? page.screenshot({ path: path.join(SHOTS, `${name}.png`), animations: "disabled" }) : null);
 
 async function main() {
   const base = `http://localhost:${PORT}`;

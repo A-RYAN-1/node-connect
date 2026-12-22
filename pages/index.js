@@ -530,13 +530,15 @@ const Chat = () => {
             </Link>
           )}
           {chats.length === 0 ? (
-            <div className="side-empty">
-              <p>You have no friends yet. A friendship starts with a request and needs the other person to accept.</p>
-              <p>
-                <Link href="/alluser" className="btn btn-small side-cta">
-                  Find people
-                </Link>
-              </p>
+            <div className="empty">
+              <span className="empty-icon">
+                <Icon name="chat" size={28} />
+              </span>
+              <h2>No chats yet</h2>
+              <p>A friendship starts with a request and needs the other person to accept.</p>
+              <Link href="/alluser" className="btn btn-primary">
+                Find people
+              </Link>
             </div>
           ) : (
             <ul className="friend-list">

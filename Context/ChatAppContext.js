@@ -128,8 +128,8 @@ export const ChatAppProvider = ({ children }) => {
     checkIfWalletConnected()
       .then(async (address) => {
         if (!address) return;
-        setAccount(address);
         sessionRef.current = sameAddress((await getSession()) || "0x0", address);
+        setAccount(address);
         await loadAccount(address);
       })
       .catch((err) => setError(errorMessage(err)))
@@ -152,8 +152,8 @@ export const ChatAppProvider = ({ children }) => {
     try {
       const address = await requestWallet();
       if (!address) return;
-      setAccount(address);
       sessionRef.current = sameAddress((await getSession()) || "0x0", address);
+      setAccount(address);
       await loadAccount(address);
     } catch (err) {
       setError(errorMessage(err));
@@ -195,7 +195,7 @@ export const ChatAppProvider = ({ children }) => {
       }
       await ensureSession();
       setUnlocked(true);
-      await loadGroups();
+      await Promise.all([loadGroups(), refreshReads()]);
       return true;
     } catch (err) {
       keysRef.current = null;
