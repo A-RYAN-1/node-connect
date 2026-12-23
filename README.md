@@ -97,8 +97,8 @@ Things to try in the first two minutes (use two MetaMask accounts, one per brows
     <td width="50%"><img src="docs/images/leaderboard.png" alt="Leaderboard: alice 50 tokens after one claim, bob, carol, dave and erin 0"><p align="center"><sub>Everyone ranked by tokens (<a href="#the-contract">the reward rules</a>)</sub></p></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/images/mine.png" alt="Mine page: day 0, reward 50 TOK, claims so far 0, ready with 6 messages counted with a friend, and a Mine and claim button"><p align="center"><sub>Yesterday's claim, ready (<a href="#features">how mining works</a>)</sub></p></td>
-    <td width="50%"><img src="docs/images/mine-claimed.png" alt="Mine page after the claim: claims so far 1, You already claimed this day, Claimed 50 TOK for day 0"><p align="center"><sub>After the proof of work and the claim transaction</sub></p></td>
+    <td width="50%"><img src="docs/images/mine.png" alt="Mine page: the balance, yesterday's reward of 50 TOK with a Mine and claim button, and a list of days marked Ready, Skipped with the reason, Claimed plus 50 TOK, and Missed"><p align="center"><sub>Mine: yesterday's claim, and what each earlier day was worth (<a href="#features">how mining works</a>)</sub></p></td>
+    <td width="50%" align="center"><img src="docs/images/mine-phone.png" width="50%" alt="The Mine page on a phone"><p align="center"><sub>The same page on a phone</sub></p></td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/images/unread-badge.png" alt="Alice's chat list before unlocking: Bob's row shows Encrypted message, its time and a badge with one unread message"><p align="center"><sub>An unread count, from message ids only (<a href="#features">how read receipts work</a>)</sub></p></td>
@@ -112,12 +112,11 @@ Things to try in the first two minutes (use two MetaMask accounts, one per brows
 
 <sub>Screenshots: the chat, group and Find people pictures are from the browser test
 (`npm run test:e2e`) on 2026-12-23: a production build against a local chain, three mock wallets,
-1440x900 and 390x844, and the messages went through the real API and encryption. The Mine and
-Leaderboard pictures are older (2026-11-12, a local Hardhat chain with demo accounts) and show the
-previous top bar. The day's messages went through the real
-API and encryption; the day's root was anchored by the relayer job and the claim was mined on that
-chain. The live site shows the same screens for Hoodi accounts; a live claim waits on the relayer
-key being set in production.</sub>
+1440x900 and 390x844, and the messages went through the real API and encryption. In the Mine
+pictures the list of days is sample data from that test, and the claimed day is set in the local
+contract. The Leaderboard picture is older (2026-11-12, a local chain with demo accounts, one real
+claim) and shows the previous top bar. The live site shows the same screens for Hoodi accounts; a live
+claim waits on the relayer key being set in production.</sub>
 
 ## Features
 
@@ -154,6 +153,11 @@ key being set in production.</sub>
   `Mining.claim`; the server builds each day's Merkle tree from message counts (never content) and
   publishes its leaves at `/api/mining/batch` so anyone can recompute the root. A daily Vercel cron
   (`/api/mining/anchor`, 00:10 UTC) posts the root as the relayer.
+- **Your days**: below the claim, the Mine page lists your last 14 finished days on which you wrote to
+  someone: claimed (with the amount), ready, missed, not posted yet, no reply, too few messages, or
+  skipped by the abuse score. A skipped day says what was counted (busiest minute, friends written to,
+  replies, account age). `GET /api/mining/history` returns your own counts and dates only: no friend
+  address, root or proof.
 - **Abuse score**: before a batch is built, every sender gets a score from message metadata only (peak
   messages in one minute, how many of their messages were answered, distinct recipients, account age;
   never ciphertext). A small logistic model, trained by `node scripts/abuse-eval.js --write` on a seeded
@@ -439,7 +443,7 @@ adding a friend and sending a message on Hoodi.
 
 **Live check, 2026-10-23 (PR #4 on production):** two throwaway wallets registered with their chat keys on the Registry, sent a friend request and accepted it; sending was refused with 403 before the request and after it, stored (201) after the acceptance; the friend opened the message, replied, and both sides decrypted the full history after a reload; a third signed-in address read an empty thread and was refused (403) when sending. The Neon `messages` table held two rows, both base64 with no plaintext, and they were deleted afterwards. The profiles `nc-live-A` and `nc-live-B` remain on chain and show in Find people.
 
-**Live check, 2026-12-23 (PR #14 on production):** the five pages load at 1440 and 390 px with no sideways scrolling; a throwaway wallet signed in and read its chat list data (empty, from Neon); signed out, the same call answers 401. A conversation between two accounts was not run on the live site for this release.
+**Live check, 2026-12-23 (PR #14 on production):** the five pages load at 1440 and 390 px with no sideways scrolling; a throwaway wallet signed in and read its chat list data (empty, from Neon); signed out, the same call answers 401. The mining history (PR #16) answered the same way: 200 with no days for the new wallet, 401 signed out; a day with messages was checked by the tests only. A conversation between two accounts was not run on the live site for this release.
 
 **Known limitations**
 
@@ -479,6 +483,7 @@ adding a friend and sending a message on Hoodi.
 - [x] Group chats with a shared room key locked per member, owner adds and removes, new key on removal
       (built 2026-11-19: 12 API tests on groups, browser test with three wallets)
 - [x] Unread counts and read receipts as metadata only (built 2026-11-24: 7 API tests, passing in memory and on Neon)
+- [x] Mining page with your past days and the reason a day paid nothing (built 2026-12-23: 60 API tests in memory, browser test)
 - [ ] Production checks again (Slither in CI, API tests, Lighthouse), then this README
 
 ## Credits
