@@ -34,11 +34,11 @@
 
 <p align="center">
   <a href="https://node-connect-sigma.vercel.app">
-    <img src="docs/images/chat.png" width="90%" alt="Chat screen: friends list on the left, the decrypted conversation with bob on the right, a Groups section under the friends list, the account name and a 0 TOK balance in the header">
+    <img src="docs/images/chat.png" width="90%" alt="Chat screen on a desktop: one list of friends and groups with the last message and its time, the open group Weekend trip on the right, the account name and a 0 TOK balance in the header">
   </a>
 </p>
 
-<p align="center"><sub>Last updated: 2026-11-24 &middot; Live on Vercel (free), contracts on the Hoodi testnet &middot; rework in progress (see <a href="#status-and-roadmap">roadmap</a>)</sub></p>
+<p align="center"><sub>Last updated: 2026-12-23 &middot; Live on Vercel (free), contracts on the Hoodi testnet &middot; rework in progress (see <a href="#status-and-roadmap">roadmap</a>)</sub></p>
 
 ---
 
@@ -93,7 +93,7 @@ Things to try in the first two minutes (use two MetaMask accounts, one per brows
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/find-friends.png" alt="Find people page: dave and erin, each with a Send request button"><p align="center"><sub>Registered users you can add, read from the contract (<a href="#the-contract">how friendships work</a>)</sub></p></td>
+    <td width="50%"><img src="docs/images/find-friends.png" alt="Find people page after sending a friend request"><p align="center"><sub>Registered users you can add, with the request state on each row, read from the contract (<a href="#the-contract">how friendships work</a>)</sub></p></td>
     <td width="50%"><img src="docs/images/leaderboard.png" alt="Leaderboard: alice 50 tokens after one claim, bob, carol, dave and erin 0"><p align="center"><sub>Everyone ranked by tokens (<a href="#the-contract">the reward rules</a>)</sub></p></td>
   </tr>
   <tr>
@@ -101,25 +101,30 @@ Things to try in the first two minutes (use two MetaMask accounts, one per brows
     <td width="50%"><img src="docs/images/mine-claimed.png" alt="Mine page after the claim: claims so far 1, You already claimed this day, Claimed 50 TOK for day 0"><p align="center"><sub>After the proof of work and the claim transaction</sub></p></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/images/unread-badge.png" alt="Alice's chat list with one unread message from Bob shown as a badge next to his name"><p align="center"><sub>An unread count, from message ids only (<a href="#features">how read receipts work</a>)</sub></p></td>
+    <td width="50%"><img src="docs/images/unread-badge.png" alt="Alice's chat list before unlocking: Bob's row shows Encrypted message, its time and a badge with one unread message"><p align="center"><sub>An unread count, from message ids only (<a href="#features">how read receipts work</a>)</sub></p></td>
     <td width="50%"><img src="docs/images/seen-receipt.png" alt="Bob's conversation with Alice: his second message shows Seen under it after Alice opened the chat"><p align="center"><sub>Seen appears under the newest message the friend has read</sub></p></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/images/group-chat.png" alt="Group chat Weekend trip with 3 members: alice's message plan: saturday 9am and bob's reply count me in, shown with his name, and a Groups list in the sidebar"><p align="center"><sub>A group: one room key, messages sealed with it (<a href="#features">how groups work</a>)</sub></p></td>
-    <td width="50%"><img src="docs/images/group-members.png" alt="Members panel of Weekend trip: alice as owner, bob and carol each with a Remove button, and a note that removing someone starts a new room key"><p align="center"><sub>The owner's member list; Remove starts a new room key</sub></p></td>
+    <td width="50%"><img src="docs/images/chats-phone.png" width="49%" alt="Chat list on a phone with a bottom tab bar"> <img src="docs/images/group-chat-phone.png" width="49%" alt="Group chat Weekend trip on a phone, full screen with a back button"><p align="center"><sub>On a phone: the list with a bottom tab bar, and a group conversation (<a href="#features">how groups work</a>)</sub></p></td>
+    <td width="50%"><img src="docs/images/group-members.png" alt="Members sheet of Weekend trip: Alice as owner, Bob and Carol each with a Remove button, and a note that removing someone starts a new room key"><p align="center"><sub>The owner's member list; Remove starts a new room key</sub></p></td>
   </tr>
 </table>
 
-<sub>Screenshots: the production build of `main` on 2026-11-12 against a local Hardhat chain with
-demo accounts (alice, bob, carol, dave, erin), 1440x900. The chat and group screenshots are from the
-browser test (`npm run test:e2e`) on 2026-11-19: a production build against a local chain, three mock
-wallets, 1280x800, and the messages went through the real API and encryption. The day's messages went through the real
+<sub>Screenshots: the chat, group and Find people pictures are from the browser test
+(`npm run test:e2e`) on 2026-12-23: a production build against a local chain, three mock wallets,
+1440x900 and 390x844, and the messages went through the real API and encryption. The Mine and
+Leaderboard pictures are older (2026-11-12, a local Hardhat chain with demo accounts) and show the
+previous top bar. The day's messages went through the real
 API and encryption; the day's root was anchored by the relayer job and the claim was mined on that
 chain. The live site shows the same screens for Hoodi accounts; a live claim waits on the relayer
 key being set in production.</sub>
 
 ## Features
 
+- **One chat list, phone and desktop**: friends and groups in one list, newest first, with the last message, its
+  time and the unread count. Previews are decrypted in the browser after Unlock; until then a row says
+  "Encrypted message". `GET /api/reads` returns the newest ciphertext per chat, never text. Phones get a
+  bottom tab bar and full-screen conversations.
 - **Wallet sign-in**: MetaMask connects the account; the app switches MetaMask to the configured
   network and adds it when missing. The API uses Sign-In with Ethereum (EIP-4361) and an httpOnly cookie.
 - **On-chain profiles and friendships**: a username and an encryption public key per address in the
@@ -432,7 +437,9 @@ build in CI, checked configuration, security headers, a daily uptime check, the 
 above), and auto-deploy on push since 2026-10-16. Checked by hand on the live site on 2026-10-13:
 adding a friend and sending a message on Hoodi.
 
-**Live check, 2026-10-23 (PR #4 on production):** two throwaway wallets registered with their chat keys on the Registry, sent a friend request and accepted it; sending was refused with 403 before the request and after it, stored (201) after the acceptance; the friend opened the message, replied, and both sides decrypted the full history after a reload; a third signed-in address read an empty thread and was refused (403) when sending. The Neon `messages` table held two rows, both base64 with no plaintext, and they were deleted afterwards. The profiles `nc-live-A` and `nc-live-B` remain on chain and show in Find people. The screenshots above show the earlier interface and are refreshed in a later pass.
+**Live check, 2026-10-23 (PR #4 on production):** two throwaway wallets registered with their chat keys on the Registry, sent a friend request and accepted it; sending was refused with 403 before the request and after it, stored (201) after the acceptance; the friend opened the message, replied, and both sides decrypted the full history after a reload; a third signed-in address read an empty thread and was refused (403) when sending. The Neon `messages` table held two rows, both base64 with no plaintext, and they were deleted afterwards. The profiles `nc-live-A` and `nc-live-B` remain on chain and show in Find people.
+
+**Live check, 2026-12-23 (PR #14 on production):** the five pages load at 1440 and 390 px with no sideways scrolling; a throwaway wallet signed in and read its chat list data (empty, from Neon); signed out, the same call answers 401. A conversation between two accounts was not run on the live site for this release.
 
 **Known limitations**
 
@@ -453,7 +460,7 @@ adding a friend and sending a message on Hoodi.
 - Creating an account and answering a friend request still cost a MetaMask confirmation and gas.
 - Friend and user lists are rebuilt from contract events and one read per user on every load; fine
   for a demo-sized network, not for thousands of users.
-- No frontend or browser tests yet. The encrypted flow was checked on the live site on 2026-10-23 through the real API with two throwaway wallets (see Status); the MetaMask screens themselves were not clicked through.
+- The browser test uses mock wallets, not MetaMask. The encrypted flow was checked on the live site on 2026-10-23 through the real API with two throwaway wallets (see Status); the MetaMask screens themselves were not clicked through.
 
 **Planned: the rework** (agreed 2026-10-13; each step merged and deployed before the next)
 
