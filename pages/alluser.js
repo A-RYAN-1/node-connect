@@ -1,4 +1,4 @@
-import React, { useContext } from "react";
+import React, { useContext, useState } from "react";
 
 import { ChatAppContext } from "../Context/ChatAppContext";
 import { shortAddress } from "../Utils/apiFeature";
@@ -30,7 +30,7 @@ const actionsFor = (person, { busy, requestFriend, acceptFriend, declineFriend }
     );
   }
   if (person.relation === "outgoing") {
-    return <span className="chip">Request sent</span>;
+    return <span className="chip">Requested</span>;
   }
   return (
     <button
@@ -40,7 +40,7 @@ const actionsFor = (person, { busy, requestFriend, acceptFriend, declineFriend }
       onClick={() => requestFriend(person.address)}
     >
       {spinner}
-      {working ? "Sending request" : "Send request"}
+      {working ? "Adding" : "Add"}
     </button>
   );
 };
@@ -48,6 +48,7 @@ const actionsFor = (person, { busy, requestFriend, acceptFriend, declineFriend }
 const AllUser = () => {
   const chat = useContext(ChatAppContext);
   const { account, userName, ready, people } = chat;
+  const [query, setQuery] = useState("");
 
   if (!ready) return <div className="page" />;
 
@@ -55,6 +56,8 @@ const AllUser = () => {
   // Requests that wait for you come first.
   const rank = { incoming: 0, none: 1, outgoing: 2 };
   others.sort((a, b) => rank[a.relation] - rank[b.relation]);
+  const wanted = query.trim().toLowerCase();
+  const shown = others.filter((p) => `${p.name} ${p.address}`.toLowerCase().includes(wanted));
 
   return (
     <div className="page">
@@ -68,18 +71,36 @@ const AllUser = () => {
 
       {!account || !userName ? (
         <EmptyState
+          icon="wallet"
           title="Sign in first"
           text="Connect your wallet and create an account to add friends."
         />
       ) : others.length === 0 ? (
         <EmptyState
+          icon="people"
           title="No one left to add"
           text="Everyone who has joined is already your friend. Ask someone to create an account."
         />
       ) : (
-        <ul className="grid" style={{ listStyle: "none", padding: 0, margin: 0 }}>
-          {others.map((u) => (
-            <li key={u.address} className="panel person">
+        <div className="panel people">
+          <div className="people-search">
+            <label className="visually-hidden" htmlFor="find">
+              Search by name or address
+            </label>
+            <input
+              id="find"
+              type="search"
+              className="input"
+              value={query}
+              placeholder="Search by name or address"
+              autoComplete="off"
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </div>
+          {shown.length === 0 && <p className="side-empty">No one matches that search.</p>}
+        <ul className="people-list">
+          {shown.map((u) => (
+            <li key={u.address} className="person">
               <Avatar name={u.name} address={u.address} />
               <div className="friend-text">
                 <div className="friend-name">{u.name}</div>
@@ -92,6 +113,7 @@ const AllUser = () => {
             </li>
           ))}
         </ul>
+        </div>
       )}
     </div>
   );

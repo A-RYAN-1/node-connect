@@ -8,12 +8,13 @@ import Avatar from "./Avatar";
 import AccountDialog from "./AccountDialog";
 import Notice from "./Notice";
 import Spinner from "./Spinner";
+import Icon from "./Icon";
 
 const links = [
-  { label: "Chat", href: "/" },
-  { label: "Find people", href: "/alluser" },
-  { label: "Mine", href: "/mine" },
-  { label: "Leaderboard", href: "/leaderboard" },
+  { label: "Chat", href: "/", icon: "chat" },
+  { label: "Find people", href: "/alluser", icon: "people" },
+  { label: "Mine", href: "/mine", icon: "mine" },
+  { label: "Leaderboard", href: "/leaderboard", icon: "board" },
 ];
 
 const Mark = () => (
@@ -27,7 +28,9 @@ const Mark = () => (
 
 const NavBar = () => {
   const [creating, setCreating] = useState(false);
-  const { pathname } = useRouter();
+  const { pathname, query } = useRouter();
+  // Inside a conversation the phone shows the thread full screen, so the bottom bar steps aside.
+  const inThread = pathname === "/" && Boolean(query.address || query.group);
   const {
     account,
     userName,
@@ -47,12 +50,13 @@ const NavBar = () => {
         </Link>
 
         <nav className="nav" aria-label="Main">
-          {links.map(({ label, href }) => (
+          {links.map(({ label, href, icon }) => (
             <Link
               key={href}
               href={href}
               aria-current={pathname === href ? "page" : undefined}
             >
+              <Icon name={icon} size={18} />
               {label}
             </Link>
           ))}
@@ -95,6 +99,19 @@ const NavBar = () => {
           )}
         </div>
       </div>
+
+      <nav className={`tabbar ${inThread ? "tabbar-hidden" : ""}`} aria-label="Main, bottom bar">
+        {links.map(({ label, href, icon }) => (
+          <Link
+            key={href}
+            href={href}
+            aria-current={pathname === href ? "page" : undefined}
+          >
+            <Icon name={icon} />
+            <span>{label}</span>
+          </Link>
+        ))}
+      </nav>
 
       {creating && <AccountDialog onClose={() => setCreating(false)} />}
       {error && <Notice message={error} onClose={clearError} />}

@@ -5,5 +5,7 @@ import GroupDialog from "./GroupDialog";
 import EmptyState from "./EmptyState";
 import Notice from "./Notice";
 import Spinner from "./Spinner";
+import Icon from "./Icon";
+import Skeleton from "./Skeleton";
 
-export { NavBar, Avatar, AccountDialog, GroupDialog, EmptyState, Notice, Spinner };
+export { NavBar, Avatar, AccountDialog, GroupDialog, EmptyState, Notice, Spinner, Icon, Skeleton };

@@ -59,6 +59,7 @@ export const ChatAppProvider = ({ children }) => {
   const [groupMsg, setGroupMsg] = useState([]);
   const [unread, setUnread] = useState({ direct: {}, groups: {} });
   const [theirRead, setTheirRead] = useState(0);
+  const [latest, setLatest] = useState({ direct: {}, groups: {} });
   const [leaderboard, setLeaderboard] = useState([]);
   const [tokenBalance, setTokenBalance] = useState(0);
   const [error, setError] = useState("");
@@ -127,8 +128,8 @@ export const ChatAppProvider = ({ children }) => {
     checkIfWalletConnected()
       .then(async (address) => {
         if (!address) return;
-        setAccount(address);
         sessionRef.current = sameAddress((await getSession()) || "0x0", address);
+        setAccount(address);
         await loadAccount(address);
       })
       .catch((err) => setError(errorMessage(err)))
@@ -151,8 +152,8 @@ export const ChatAppProvider = ({ children }) => {
     try {
       const address = await requestWallet();
       if (!address) return;
-      setAccount(address);
       sessionRef.current = sameAddress((await getSession()) || "0x0", address);
+      setAccount(address);
       await loadAccount(address);
     } catch (err) {
       setError(errorMessage(err));
@@ -194,7 +195,7 @@ export const ChatAppProvider = ({ children }) => {
       }
       await ensureSession();
       setUnlocked(true);
-      await loadGroups();
+      await Promise.all([loadGroups(), refreshReads()]);
       return true;
     } catch (err) {
       keysRef.current = null;
@@ -215,6 +216,29 @@ export const ChatAppProvider = ({ children }) => {
     sameAddress(address, account)
       ? userName || "You"
       : peopleRef.current.find((p) => sameAddress(p.address, address))?.name || "Unknown";
+
+  // The chat list line for one chat: the time is metadata, the text is
+  // decrypted here and stays empty until messages are unlocked.
+  const previewOf = ({ address, group }) => {
+    const row = group ? latest.groups[group.id] : latest.direct[address.toLowerCase()];
+    if (!row) return { time: 0, text: "" };
+    const mine = sameAddress(row.sender, account);
+    let text = null;
+    if (unlocked && keysRef.current) {
+      if (group) {
+        const roomKey = group.roomKeys.get(row.version);
+        text = roomKey ? decryptRoom(row.ciphertext, roomKey) : null;
+      } else {
+        const key = peopleRef.current.find((p) => sameAddress(p.address, address))?.key;
+        text = key ? decrypt(row.ciphertext, keysRef.current.secretKey, key) : null;
+      }
+    }
+    const author = mine ? "You: " : group ? `${nameOf(row.sender)}: ` : "";
+    return {
+      time: Math.floor(new Date(row.createdAt).getTime() / 1000),
+      text: text === null ? "Encrypted message" : `${author}${text}`,
+    };
+  };
 
   // Groups from the API: each wrapped key is opened with my secret key and the
   // owner's public key. The newest key version also carries the group name.
@@ -321,6 +345,7 @@ export const ChatAppProvider = ({ children }) => {
     try {
       const reads = await getReads(peer);
       setUnread(reads.unread);
+      if (reads.latest) setLatest(reads.latest);
       if (peer) setTheirRead(reads.theirLastRead ?? 0);
     } catch (err) {
       if (err.status === 401) lostSession();
@@ -542,6 +567,7 @@ export const ChatAppProvider = ({ children }) => {
         readMessage,
         clearThread,
         unread,
+        previewOf,
         theirRead,
         refreshReads,
         markRead,
