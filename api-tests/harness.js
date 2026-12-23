@@ -22,6 +22,7 @@ function routes(api) {
     "/api/health": api.health,
     "/api/mining/batch": api.miningBatch,
     "/api/mining/proof": api.miningProof,
+    "/api/mining/history": api.miningHistory,
     "/api/mining/anchor": api.miningAnchor,
   };
 }

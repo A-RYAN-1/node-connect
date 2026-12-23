@@ -2,7 +2,7 @@ const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const { StandardMerkleTree } = require("@openzeppelin/merkle-tree");
 const { startServer, client, signIn, newWallet } = require("./harness");
-const { buildBatch, entriesFor } = require("../lib/server/activity");
+const { buildBatch, entriesFor, judgeEpoch } = require("../lib/server/activity");
 const { readConfig } = require("../lib/server/config");
 
 const ZERO = "0x" + "0".repeat(64);
@@ -130,4 +130,64 @@ test("the proof and batch endpoints serve the epoch's claims and the cron anchor
 
   const after = await a.call("GET", "/api/mining/proof");
   assert.equal(after.json.anchored, true);
+});
+
+test("judgeEpoch agrees with buildBatch on who gets a leaf", () => {
+  const [a, b, c, d] = ["a", "b", "c", "d"].map((x) => "0x" + x.repeat(40));
+  const rows = [
+    { sender: a, recipient: b, count: 5 },
+    { sender: a, recipient: c, count: 9 },
+    { sender: b, recipient: a, count: 1 },
+    { sender: d, recipient: a, count: 7 },
+  ];
+  // The 9 messages to c do not count: c never wrote back.
+  assert.deepEqual(judgeEpoch(rows, a), { status: "eligible", messages: 5 });
+  assert.deepEqual(judgeEpoch(rows, a, new Set([a])), { status: "flagged", messages: 5 });
+  assert.deepEqual(judgeEpoch(rows, b), { status: "short", messages: 1 });
+  assert.deepEqual(judgeEpoch(rows, d), { status: "unanswered", messages: 7 });
+  // A flag is only the reason when the day would have paid without it.
+  assert.equal(judgeEpoch(rows, d, new Set([d])).status, "unanswered");
+  const paid = new Set(buildBatch(rows).leaves.map(([user]) => user));
+  for (const user of [a, b, c, d]) assert.equal(judgeEpoch(rows, user).status === "eligible", paid.has(user));
+});
+
+test("history lists my own finished days with the reason, and no friend, root or proof", async () => {
+  const history = async (wallet) => {
+    const c = client(env.base);
+    await signIn(c, wallet);
+    return c.call("GET", "/api/mining/history");
+  };
+  // Epoch 3 comes from the test above; it is anchored by now.
+  const a = await history(alice);
+  assert.equal(a.status, 200);
+  assert.equal(a.json.minMessages, 5);
+  assert.deepEqual(a.json.days, [
+    { epoch: 3, startsAt: new Date((genesis + 3 * DAY) * 1000).toISOString(), status: "eligible", messages: 5, anchored: true },
+  ]);
+  assert.equal((await history(bob)).json.days[0].status, "short");
+  const c = (await history(carol)).json.days[0];
+  assert.equal(c.status, "unanswered");
+  assert.equal(c.reason, undefined);
+
+  const d = await history(dave);
+  assert.equal(d.json.days[0].status, "flagged");
+  assert.deepEqual(d.json.days[0].reason, { peakPerMinute: 6, answeredPercent: 100, friends: 1, accountAgeDays: 0 });
+  for (const res of [a, d]) assert.doesNotMatch(JSON.stringify(res.json), /0x[0-9a-f]/i);
+
+  assert.equal((await client(env.base).call("GET", "/api/mining/history")).status, 401);
+});
+
+test("history leaves out today and anything older than the lookback, newest first", async () => {
+  await send(alice, bob, 1);
+  const read = async () => {
+    const c = client(env.base);
+    await signIn(c, alice);
+    return (await c.call("GET", "/api/mining/history")).json.days.map((d) => d.epoch);
+  };
+  assert.deepEqual(await read(), [3]);
+  clock += DAY * 1000;
+  assert.deepEqual(await read(), [4, 3]);
+  // Now in epoch 18: the last 14 finished days are 4 to 17.
+  clock += 13 * DAY * 1000;
+  assert.deepEqual(await read(), [4]);
 });

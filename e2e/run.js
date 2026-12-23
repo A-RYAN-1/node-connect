@@ -7,7 +7,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright-core");
-const { JsonRpcProvider, Wallet } = require("ethers");
+const { AbiCoder, JsonRpcProvider, Wallet, keccak256 } = require("ethers");
 
 const root = path.join(__dirname, "..");
 const PORT = 3100;
@@ -262,11 +262,58 @@ async function main() {
     assert.equal(await carol.page.getByText("carol is out").count(), 0);
     assert.equal(await carol.page.getByRole("link", { name: /Weekend trip/ }).count(), 0);
 
+    // Mine page with every kind of day. The API tests cover how a day is judged, so its answers are
+    // fixed here; the claimed day is real contract state (`claimed` is storage slot 1 of Mining).
+    const slot = (type, key, base) => keccak256(AbiCoder.defaultAbiCoder().encode([type, "uint256"], [key, base]));
+    await new JsonRpcProvider(RPC, undefined, { staticNetwork: true }).send("hardhat_setStorageAt", [
+      d.mining,
+      slot("address", alice.address, slot("uint256", 38, 1)),
+      `0x${"1".padStart(64, "0")}`,
+    ]);
+    const day = (epoch, status, messages, extra) => ({
+      epoch,
+      startsAt: new Date(Date.UTC(2026, 10, 1 + epoch)).toISOString(),
+      status,
+      messages,
+      ...extra,
+    });
+    await alice.page.route("**/api/mining/proof", (route) =>
+      route.fulfill({ json: { epoch: 40, root: `0x${"1".repeat(64)}`, anchored: true, entries: [{ friend: bob.address, messageCount: 12, proof: [] }] } })
+    );
+    await alice.page.route("**/api/mining/history", (route) =>
+      route.fulfill({
+        json: {
+          lookbackDays: 14,
+          minMessages: 5,
+          days: [
+            day(40, "eligible", 12, { anchored: true }),
+            day(39, "flagged", 9, { reason: { peakPerMinute: 9, answeredPercent: 100, friends: 1, accountAgeDays: 0 } }),
+            day(38, "eligible", 7, { anchored: true }),
+            day(37, "eligible", 6, { anchored: true }),
+            day(36, "unanswered", 8),
+            day(35, "short", 1),
+          ],
+        },
+      })
+    );
+    await alice.page.goto(`${base}/mine`, { waitUntil: "domcontentloaded" });
+    const signIn = alice.page.getByRole("button", { name: "Sign in", exact: true });
+    const days = alice.page.getByRole("region", { name: "Your days" });
+    await signIn.or(days).first().waitFor();
+    if (await signIn.isVisible()) await signIn.click();
+    await days.getByRole("listitem").first().waitFor();
+    assert.deepEqual(await days.locator(".tag").allInnerTexts(), ["Ready", "Skipped", "Claimed", "Missed", "No reply", "Too few"]);
+    assert.match(await days.getByRole("listitem").nth(1).innerText(), /up to 9 messages in one minute, 1 friend written to/);
+    assert.match(await days.getByRole("listitem").nth(2).innerText(), /\+50 TOK/);
+    assert.match(await days.getByRole("listitem").nth(5).innerText(), /1 message to one friend\. A day needs 5\./);
+    await alice.page.getByRole("button", { name: "Mine and claim" }).waitFor();
+    await shot(alice.page, "08-mine");
+
     // The messages API refuses a caller with no session.
     const anon = await fetch(`${base}/api/messages?with=${bob.address}`);
     assert.equal(anon.status, 401);
     assert.equal((await fetch(`${base}/api/groups`)).status, 401);
-    console.log("e2e passed: account, friendship, encrypted message, unread badge and seen receipt, group chat with a removed member");
+    console.log("e2e passed: account, friendship, encrypted message, unread badge and seen receipt, group chat with a removed member, mining days");
   } finally {
     await browser.close();
   }

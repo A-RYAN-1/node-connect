@@ -7,5 +7,6 @@ import Notice from "./Notice";
 import Spinner from "./Spinner";
 import Icon from "./Icon";
 import Skeleton from "./Skeleton";
+import MiningDays from "./MiningDays";
 
-export { NavBar, Avatar, AccountDialog, GroupDialog, EmptyState, Notice, Spinner, Icon, Skeleton };
+export { NavBar, Avatar, AccountDialog, GroupDialog, EmptyState, Notice, Spinner, Icon, Skeleton, MiningDays };

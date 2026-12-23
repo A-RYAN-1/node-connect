@@ -1,15 +1,17 @@
 import React, { useContext, useEffect, useState } from "react";
 
 import { ChatAppContext } from "../Context/ChatAppContext";
-import { EmptyState, Spinner } from "../Components/index";
-import { loadClaims, loadEpochState, solveWork, sendClaim } from "../Utils/mining";
+import { EmptyState, MiningDays, Skeleton, Spinner } from "../Components/index";
+import { loadClaims, loadEpochState, loadHistory, solveWork, sendClaim } from "../Utils/mining";
 
 const tokens = (wei) => String(Number(wei / 10n ** 18n));
 
 const Mine = () => {
-  const { account, ready, unlocked, unlocking, unlock, userName } = useContext(ChatAppContext);
+  const { account, ready, unlocked, unlocking, unlock, userName, tokenBalance, refreshAccount } = useContext(ChatAppContext);
   const [claims, setClaims] = useState(null);
   const [state, setState] = useState(null);
+  const [history, setHistory] = useState(null);
+  const [historyError, setHistoryError] = useState("");
   const [step, setStep] = useState("");
   const [attempts, setAttempts] = useState(0);
   const [message, setMessage] = useState("");
@@ -35,6 +37,24 @@ const Mine = () => {
     };
   }, [unlocked, account, message]);
 
+  // Separate from the claim above, so a failure here never hides a claim that is ready.
+  useEffect(() => {
+    if (!unlocked || !account) return;
+    let cancelled = false;
+    loadHistory(account)
+      .then((found) => {
+        if (cancelled) return;
+        setHistory(found);
+        setHistoryError("");
+      })
+      .catch((err) => {
+        if (!cancelled) setHistoryError(err.message);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [unlocked, account, message]);
+
   const best =
     claims && claims.entries.length > 0
       ? claims.entries.reduce((a, b) => (b.messageCount > a.messageCount ? b : a))
@@ -49,7 +69,9 @@ const Mine = () => {
       const nonce = await solveWork(claims.root, account, state.target, setAttempts);
       setStep("claim");
       await sendClaim(claims.epoch, best, nonce);
-      setMessage(`Claimed ${tokens(state.reward)} TOK for day ${claims.epoch}.`);
+      setMessage(`Claimed ${tokens(state.reward)} TOK.`);
+      // The claim is done whatever happens here; a failed refresh only leaves the old balance.
+      refreshAccount().catch(() => {});
     } catch (err) {
       setError(err?.shortMessage || err?.message || "The claim failed");
     } finally {
@@ -82,15 +104,13 @@ const Mine = () => {
     );
   } else if (!claims || !state) {
     if (!error) {
-      body = (
-        <div className="panel mine-panel">
-          <span>Checking the last day of activity</span>
-        </div>
-      );
+      body = <Skeleton rows={2} />;
     }
   } else {
+    const latestDay = history?.days.find((d) => d.epoch === claims.epoch);
     let status;
     if (state.claimed) status = "You already claimed this day.";
+    else if (latestDay?.status === "flagged") status = "The spam check left yesterday out. The reason is in the list below.";
     else if (!best) status = "No claim yet. Send at least 5 messages to a friend who writes back during one day and it appears the next day.";
     else if (!claims.anchored) status = "Your activity counts, but the day has not been posted to the chain yet. That happens once a day, shortly after midnight UTC.";
     else if (state.full) status = "All claims for this day are taken.";
@@ -102,17 +122,17 @@ const Mine = () => {
     body = (
       <div className="panel mine-panel">
         <dl className="mine-facts">
-          <div>
-            <dt>Day</dt>
-            <dd>{claims.epoch}</dd>
+          <div className="mine-balance">
+            <dt>Your balance</dt>
+            <dd>{tokenBalance} TOK</dd>
           </div>
           <div>
-            <dt>Reward</dt>
+            <dt>Yesterday&apos;s reward</dt>
             <dd>{tokens(state.reward)} TOK</dd>
           </div>
           <div>
-            <dt>Claims so far</dt>
-            <dd>{String(state.claims)}</dd>
+            <dt>Claimed by</dt>
+            <dd>{String(state.claims)} {state.claims === 1n ? "person" : "people"}</dd>
           </div>
         </dl>
         <p role="status">{status}</p>
@@ -144,6 +164,12 @@ const Mine = () => {
       {error && (
         <p className="mine-error" role="alert">
           {error}
+        </p>
+      )}
+      {account && unlocked && !historyError && <MiningDays history={history} latest={claims?.epoch} />}
+      {historyError && (
+        <p className="mine-error" role="alert">
+          Your days could not be loaded: {historyError}
         </p>
       )}
     </div>

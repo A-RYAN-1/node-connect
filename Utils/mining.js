@@ -36,6 +36,21 @@ export const loadEpochState = async (epoch, account) => {
   return { target, reward, claimed, claims, full: claims >= cap };
 };
 
+// The user's recent days. The server knows what each was worth; whether an eligible one
+// was claimed, and for how much, is read from the contract.
+export const loadHistory = async (account) => {
+  const { days, minMessages, lookbackDays } = await get("/api/mining/history");
+  const mining = readMining();
+  const withClaims = await Promise.all(
+    days.map(async (day) => {
+      if (day.status !== "eligible") return day;
+      const [claimed, reward] = await Promise.all([mining.claimed(day.epoch, account), mining.rewardFor(day.epoch)]);
+      return { ...day, claimed, reward };
+    })
+  );
+  return { days: withClaims, minMessages, lookbackDays };
+};
+
 // Runs the proof of work in a Web Worker so the page stays responsive.
 // `onProgress(attempts)` reports roughly every twenty thousand tries.
 export const solveWork = (root, user, target, onProgress) =>
