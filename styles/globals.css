@@ -529,6 +529,10 @@ input {
   font-variant-numeric: tabular-nums;
 }
 
+.bubble.mine .bubble-meta {
+  opacity: 0.92;
+}
+
 .day-sep {
   align-self: center;
   margin: var(--space-3) 0 var(--space-1);
