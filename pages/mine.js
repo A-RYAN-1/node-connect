@@ -7,7 +7,7 @@ import { loadClaims, loadEpochState, loadHistory, solveWork, sendClaim } from ".
 const tokens = (wei) => String(Number(wei / 10n ** 18n));
 
 const Mine = () => {
-  const { account, ready, unlocked, unlocking, unlock, userName, tokenBalance } = useContext(ChatAppContext);
+  const { account, ready, unlocked, unlocking, unlock, userName, tokenBalance, refreshAccount } = useContext(ChatAppContext);
   const [claims, setClaims] = useState(null);
   const [state, setState] = useState(null);
   const [history, setHistory] = useState(null);
@@ -69,7 +69,9 @@ const Mine = () => {
       const nonce = await solveWork(claims.root, account, state.target, setAttempts);
       setStep("claim");
       await sendClaim(claims.epoch, best, nonce);
-      setMessage(`Claimed ${tokens(state.reward)} TOK for day ${claims.epoch}.`);
+      setMessage(`Claimed ${tokens(state.reward)} TOK.`);
+      // The claim is done whatever happens here; a failed refresh only leaves the old balance.
+      refreshAccount().catch(() => {});
     } catch (err) {
       setError(err?.shortMessage || err?.message || "The claim failed");
     } finally {

@@ -590,6 +590,7 @@ export const ChatAppProvider = ({ children }) => {
         dismissMessage,
         unlock,
         connectWallet,
+        refreshAccount: () => loadAccount(account),
         account,
         userName,
         ready,
