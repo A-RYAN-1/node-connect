@@ -1,7 +1,8 @@
 import React from "react";
 
 // A colour and an initial derived from the address, so the same person looks
-// the same everywhere without storing an image.
+// the same everywhere without storing an image. Lower case first: some lists
+// hold checksum addresses and others lower case ones.
 const hue = (seed) => {
   let hash = 0;
   for (let i = 0; i < seed.length; i += 1) {
@@ -18,7 +19,7 @@ const Avatar = ({ name = "", address = "", size = 40 }) => (
       width: size,
       height: size,
       fontSize: size * 0.42,
-      background: `hsl(${hue(address || name)} 45% 38%)`,
+      background: `hsl(${hue((address || name).toLowerCase())} 45% 38%)`,
     }}
   >
     {(name || address.slice(2) || "?").charAt(0).toUpperCase()}
