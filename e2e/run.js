@@ -7,7 +7,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright-core");
-const { AbiCoder, JsonRpcProvider, Wallet, keccak256 } = require("ethers");
+const { AbiCoder, Contract, JsonRpcProvider, Wallet, hexlify, keccak256, randomBytes } = require("ethers");
 
 const root = path.join(__dirname, "..");
 const PORT = 3100;
@@ -182,6 +182,21 @@ async function main() {
     // Reading is reported as a mark, so Bob's page shows his message as seen.
     await bob.page.locator(".bubble.mine", { hasText: "hello from Bob" }).getByText("Seen").waitFor();
 
+    // Both compare the safety number: the same 60 digits. Alice marks Bob as verified.
+    const numberOn = async (page) => {
+      await page.getByRole("button", { name: "Verify the safety number" }).click();
+      const digits = (await page.locator(".safety-number").innerText()).replace(/\D/g, "");
+      assert.match(digits, /^\d{60}$/);
+      return digits;
+    };
+    assert.equal(await numberOn(alice.page), await numberOn(bob.page));
+    await shot(alice.page, "04c-safety-number");
+    await bob.page.getByRole("button", { name: "Close" }).click();
+    await alice.page.getByRole("button", { name: "Numbers match" }).click();
+    const verifiedMark = alice.page.getByRole("button", { name: "Verified, show the safety number" });
+    await verifiedMark.waitFor();
+    await shot(alice.page, "04d-verified");
+
     // Alice goes back to the list (her session cookie stays), Bob writes again: one unread badge.
     await alice.page.goto(base, { waitUntil: "domcontentloaded" });
     await bob.page.getByLabel("Message").fill("second from Bob");
@@ -196,6 +211,7 @@ async function main() {
     await alice.page.getByRole("button", { name: "Unlock messages" }).click();
     await alice.page.locator(".bubble", { hasText: "second from Bob" }).waitFor();
     await bobUnread.waitFor({ state: "detached" });
+    await verifiedMark.waitFor(); // the mark outlives a page load
     await bob.page.locator(".bubble.mine", { hasText: "second from Bob" }).getByText("Seen").waitFor();
     assert.equal(await bob.page.getByText("Seen").count(), 1);
     await shot(bob.page, "04b-seen");
@@ -262,6 +278,20 @@ async function main() {
     assert.equal(await carol.page.getByText("carol is out").count(), 0);
     assert.equal(await carol.page.getByRole("link", { name: /Weekend trip/ }).count(), 0);
 
+    // Bob's key changes on chain: Alice is warned and cannot write until she drops the mark or compares again.
+    const { abi } = require("../Context/Registry.json");
+    const asBob = new Contract(d.registry, abi, new Wallet(KEYS.bob, new JsonRpcProvider(RPC, undefined, { staticNetwork: true })));
+    await (await asBob.updateProfile("Bob", hexlify(randomBytes(32)))).wait();
+    await alice.page.goto(base, { waitUntil: "domcontentloaded" });
+    await alice.page.locator("a.friend", { has: alice.page.getByText("Bob", { exact: true }) }).click();
+    await alice.page.getByRole("button", { name: "Unlock messages" }).click();
+    await alice.page.getByText("key changed since you verified it").waitFor();
+    assert.equal(await alice.page.getByLabel("Message", { exact: true }).count(), 0);
+    await shot(alice.page, "07a-key-changed");
+    await alice.page.getByRole("button", { name: "Compare" }).click();
+    await alice.page.getByRole("button", { name: "Remove mark" }).click();
+    await alice.page.getByLabel("Message", { exact: true }).waitFor();
+
     // Mine page with every kind of day. The API tests cover how a day is judged, so its answers are
     // fixed here; the claimed day is real contract state (`claimed` is storage slot 1 of Mining).
     const slot = (type, key, base) => keccak256(AbiCoder.defaultAbiCoder().encode([type, "uint256"], [key, base]));
@@ -313,7 +343,7 @@ async function main() {
     const anon = await fetch(`${base}/api/messages?with=${bob.address}`);
     assert.equal(anon.status, 401);
     assert.equal((await fetch(`${base}/api/groups`)).status, 401);
-    console.log("e2e passed: account, friendship, encrypted message, unread badge and seen receipt, group chat with a removed member, mining days");
+    console.log("e2e passed: account, friendship, encrypted message, unread badge and seen receipt, safety number and changed key, group chat with a removed member, mining days");
   } finally {
     await browser.close();
   }

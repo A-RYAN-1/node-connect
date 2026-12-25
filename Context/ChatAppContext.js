@@ -37,7 +37,9 @@ import {
   unwrapRoomKey,
   encryptRoom,
   decryptRoom,
+  safetyNumber,
 } from "../lib/client/crypto";
+import { readVerified, saveVerified, trustOf } from "../lib/client/verified";
 
 export const ChatAppContext = React.createContext();
 
@@ -62,6 +64,7 @@ export const ChatAppProvider = ({ children }) => {
   const [latest, setLatest] = useState({ direct: {}, groups: {} });
   const [leaderboard, setLeaderboard] = useState([]);
   const [tokenBalance, setTokenBalance] = useState(0);
+  const [verified, setVerified] = useState({});
   const [error, setError] = useState("");
   const connectingRef = useRef(false);
   const keysRef = useRef(null);
@@ -72,6 +75,7 @@ export const ChatAppProvider = ({ children }) => {
   const router = useRouter();
 
   const loadAccount = useCallback(async (address) => {
+    setVerified(readVerified(address));
     const registry = readRegistry();
     const [registered, updated] = await Promise.all([
       queryAllLogs(registry, registry.filters.Registered()),
@@ -211,6 +215,26 @@ export const ChatAppProvider = ({ children }) => {
     sameAddress(address, account)
       ? toHex(keysRef.current.publicKey)
       : peopleRef.current.find((p) => sameAddress(p.address, address))?.key;
+
+  const trustIn = (address) => trustOf(verified, address, keyOf(address));
+
+  const safetyNumberWith = (address) =>
+    safetyNumber({ address: account, key: keyOf(account) }, { address, key: keyOf(address) });
+
+  // Marks the friend's current key as compared, or drops the mark.
+  const setVerifiedFriend = (address, on) => {
+    try {
+      setVerified(saveVerified(account, address, on ? keyOf(address) : null));
+    } catch {
+      setError("This browser does not allow the site to store anything, so the mark cannot be saved.");
+    }
+  };
+
+  // Read from storage, not state: a retry or another tab must see the newest mark.
+  const refuseChangedKey = (address) => {
+    if (trustOf(readVerified(account), address, keyOf(address)) === "changed")
+      throw new Error(`${nameOf(address)}'s key changed since you verified it. Open that chat and compare the safety number.`);
+  };
 
   const nameOf = (address) =>
     sameAddress(address, account)
@@ -401,6 +425,7 @@ export const ChatAppProvider = ({ children }) => {
     addresses.map((member) => {
       const key = keyOf(member);
       if (!key) throw new Error(`${nameOf(member)} has no chat key yet.`);
+      refuseChangedKey(member);
       return { member: member.toLowerCase(), wrapped: wrapRoomKey({ roomKey, name }, keysRef.current.secretKey, key) };
     });
 
@@ -503,6 +528,7 @@ export const ChatAppProvider = ({ children }) => {
         await readGroupMessages(group.id);
         return true;
       }
+      refuseChangedKey(pending.to);
       const recipient = peopleRef.current.find((p) => sameAddress(p.address, pending.to));
       const ciphertext = encrypt(pending.text, keysRef.current.secretKey, recipient.key);
       await sendCiphertext(pending.to, ciphertext);
@@ -581,6 +607,9 @@ export const ChatAppProvider = ({ children }) => {
         removeMember,
         sendGroupMessage,
         nameOf,
+        trustIn,
+        safetyNumberWith,
+        setVerifiedFriend,
         createAccount,
         requestFriend,
         acceptFriend,

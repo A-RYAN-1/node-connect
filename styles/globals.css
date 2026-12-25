@@ -560,7 +560,6 @@ input {
 
 .bubble.unreadable {
   font-style: italic;
-  opacity: 0.7;
 }
 
 .link {
@@ -789,6 +788,38 @@ input {
   display: flex;
   gap: 8px;
   margin-top: 12px;
+}
+
+.safety-number {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-family: var(--mono);
+  font-size: var(--text-lg);
+}
+
+.dialog .safety-number {
+  margin-top: var(--space-4);
+  color: var(--text);
+}
+
+.key-changed {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--danger);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: var(--text-sm);
+}
+
+.key-changed p {
+  flex: 1;
 }
 
 .members-note {
