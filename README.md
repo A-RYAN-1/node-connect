@@ -38,7 +38,7 @@
   </a>
 </p>
 
-<p align="center"><sub>Last updated: 2026-12-23 &middot; Live on Vercel (free), contracts on the Hoodi testnet &middot; rework in progress (see <a href="#status-and-roadmap">roadmap</a>)</sub></p>
+<p align="center"><sub>Last updated: 2026-12-25 &middot; Live on Vercel (free), contracts on the Hoodi testnet &middot; rework in progress (see <a href="#status-and-roadmap">roadmap</a>)</sub></p>
 
 ---
 
@@ -105,6 +105,10 @@ Things to try in the first two minutes (use two MetaMask accounts, one per brows
     <td width="50%"><img src="docs/images/seen-receipt.png" alt="Bob's conversation with Alice: his second message shows Seen under it after Alice opened the chat"><p align="center"><sub>Seen appears under the newest message the friend has read</sub></p></td>
   </tr>
   <tr>
+    <td width="50%"><img src="docs/images/safety-number.png" alt="Safety number dialog in Alice's chat with Bob: twelve groups of five digits, with Close and Numbers match buttons"><p align="center"><sub>The number two friends compare to know nobody is between them</sub></p></td>
+    <td width="50%"><img src="docs/images/key-changed.png" alt="Alice's chat with Bob after his key changed: a red bar says to compare the safety number, in place of the message box"><p align="center"><sub>A verified friend's key changed: sending stops until it is compared again</sub></p></td>
+  </tr>
+  <tr>
     <td width="50%"><img src="docs/images/chats-phone.png" width="49%" alt="Chat list on a phone with a bottom tab bar"> <img src="docs/images/group-chat-phone.png" width="49%" alt="Group chat Weekend trip on a phone, full screen with a back button"><p align="center"><sub>On a phone: the list with a bottom tab bar, and a group conversation (<a href="#features">how groups work</a>)</sub></p></td>
     <td width="50%"><img src="docs/images/group-members.png" alt="Members sheet of Weekend trip: Alice as owner, Bob and Carol each with a Remove button, and a note that removing someone starts a new room key"><p align="center"><sub>The owner's member list; Remove starts a new room key</sub></p></td>
   </tr>
@@ -112,7 +116,8 @@ Things to try in the first two minutes (use two MetaMask accounts, one per brows
 
 <sub>Screenshots: the chat, group and Find people pictures are from the browser test
 (`npm run test:e2e`) on 2026-12-23: a production build against a local chain, three mock wallets,
-1440x900 and 390x844, and the messages went through the real API and encryption. In the Mine
+1440x900 and 390x844, and the messages went through the real API and encryption; the safety number
+and chat pictures are from the same test on 2026-12-25, with the key changed on the local chain. In the Mine
 pictures the list of days is sample data from that test, and the claimed day is set in the local
 contract. The Leaderboard picture is older (2026-11-12, a local chain with demo accounts, one real
 claim) and shows the previous top bar. The live site shows the same screens for Hoodi accounts; a live
@@ -132,6 +137,12 @@ claim waits on the relayer key being set in production.</sub>
 - **End-to-end encrypted chat**: X25519 keys come from one wallet signature, messages are sealed in
   the browser (NaCl box) and the server stores base64 ciphertext only. The API accepts a message only
   between accepted friends, checked on chain.
+- **Safety number**: *Verify* in a chat shows 60 digits made from both addresses and both public keys. Two
+  friends compare them in person or on a call; the same digits on both screens mean each holds the
+  other's real key. *Numbers match* marks the friend as verified, in that browser only. If a verified
+  friend's key later changes on the Registry, the chat warns and stops sending, and the friend is not
+  given a group key, until the number is compared again or the mark is removed. Nothing about it goes to
+  the server.
 - **Group chats**: a friend picks a name and up to 19 friends; the owner's browser makes one random
   room key and locks a copy for each member with the same X25519 keys (the group name travels inside
   the locked copy). Messages are sealed with that room key (NaCl secretbox). The server stores the owner,
@@ -296,7 +307,8 @@ until the batch is published for recomputation (iteration 2).
 contracts/                 Registry, NodeToken, ChatAnchor, Mining; ChatApp.sol is the legacy version
 test/                      contract tests (Hardhat)
 scripts/deploy.js          deploys the contracts; export-abi.js copies the ABIs to Context/
-lib/client/crypto.js       key derivation, encrypt and decrypt (browser and Node)
+lib/client/crypto.js       key derivation, encrypt, decrypt and the safety number (browser and Node)
+lib/client/verified.js     the friends whose key was compared, kept in this browser
 lib/server/                the API: sign-in, messages, chain reader, Neon store, OpenAPI
 api-tests/                 API and crypto tests (node:test)
 Context/config.js          reads and checks every environment variable (the only place that does)
@@ -329,7 +341,7 @@ Run them:
 npm run lint      # ESLint
 npm test          # contract tests
 npm run test:api  # API tests (add STORE=neon DATABASE_URL=... to run against Neon)
-npm run test:e2e  # browser test: local chain, mock wallets, friends, a message, then a three-person group with a removal (needs Chrome)
+npm run test:e2e  # browser test: local chain, mock wallets, friends, a message, the safety number, then a three-person group with a removal (needs Chrome)
 npm run slither   # static analysis (pip install slither-analyzer solc-select)
 npm run build     # production build
 ```
@@ -449,6 +461,8 @@ adding a friend and sending a message on Hoodi.
 
 - The server sees who messages whom and when, and can drop a message; it cannot read one. Losing
   the wallet means losing the key: old messages cannot be opened again.
+- The safety number protects friends who compared it. A key that changes for someone never verified gives no
+  warning, and the marks do not follow you to another browser.
 - Opening messages needs a signature per page load (the key is not stored anywhere).
 - Groups: only the owner changes the members, a group cannot be renamed or deleted, and a member
   removed from a group keeps whatever they already decrypted. A member added later reads from the key
@@ -484,6 +498,8 @@ adding a friend and sending a message on Hoodi.
       (built 2026-11-19: 12 API tests on groups, browser test with three wallets)
 - [x] Unread counts and read receipts as metadata only (built 2026-11-24: 7 API tests, passing in memory and on Neon)
 - [x] Mining page with your past days and the reason a day paid nothing (built 2026-12-23: 60 API tests in memory, browser test)
+- [x] Safety number, a verified mark and a warning when a verified key changes (built 2026-12-25: 6 unit tests, browser test
+      with a key changed on the local chain)
 - [ ] Production checks again (Slither in CI, API tests, Lighthouse), then this README
 
 ## Credits
