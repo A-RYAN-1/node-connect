@@ -5,7 +5,7 @@ import { useRouter } from "next/router";
 import { ChatAppContext } from "../Context/ChatAppContext";
 import { NETWORK } from "../Context/config";
 import { formatClock, formatDayLabel, formatListTime, shortAddress } from "../Utils/apiFeature";
-import { Avatar, EmptyState, GroupDialog, Icon, Skeleton, Spinner } from "../Components/index";
+import { Avatar, EmptyState, GroupDialog, Icon, SafetyDialog, Skeleton, Spinner } from "../Components/index";
 
 const BackIcon = () => (
   <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -135,8 +135,14 @@ const Conversation = ({ name, address }) => {
     theirRead,
     refreshReads,
     markRead,
+    people,
+    trustIn,
   } = useContext(ChatAppContext);
   const marked = useRef(0);
+  const [comparing, setComparing] = useState(false);
+  const closeSafety = useCallback(() => setComparing(false), []);
+  const hasKey = unlocked && people.some((p) => same(p.address, address));
+  const trust = hasKey ? trustIn(address) : "none";
 
   useEffect(() => {
     clearThread();
@@ -180,7 +186,20 @@ const Conversation = ({ name, address }) => {
             {shortAddress(address)}
           </div>
         </div>
+        {hasKey && (
+          <button
+            type="button"
+            className={`btn btn-small head-action ${trust === "verified" ? "tag-good" : ""}`}
+            aria-haspopup="dialog"
+            aria-label={trust === "verified" ? "Verified, show the safety number" : "Verify the safety number"}
+            onClick={() => setComparing(true)}
+          >
+            <Icon name="mine" size={18} />
+            {trust === "verified" ? "Verified" : "Verify"}
+          </button>
+        )}
       </div>
+      {comparing && hasKey && <SafetyDialog address={address} onClose={closeSafety} />}
 
       {!unlocked ? (
         <Unlock what={`you and ${name}`} />
@@ -202,7 +221,19 @@ const Conversation = ({ name, address }) => {
             />
             <div ref={end} />
           </div>
-          <Composer placeholder={`Message ${name}`} onSend={(msg) => sendMessage({ msg, address })} />
+          {trust === "changed" ? (
+            <div className="key-changed" role="alert">
+              <p>
+                {name}&apos;s key changed since you verified it. It can be a new account key, or someone in
+                between. Compare the safety number before you write.
+              </p>
+              <button type="button" className="btn btn-small" onClick={() => setComparing(true)}>
+                Compare
+              </button>
+            </div>
+          ) : (
+            <Composer placeholder={`Message ${name}`} onSend={(msg) => sendMessage({ msg, address })} />
+          )}
         </>
       )}
     </section>
@@ -409,7 +440,8 @@ const Chat = () => {
   const incoming = people.filter((p) => p.relation === "incoming").length;
   const { query } = useRouter();
   const address = query.address || "";
-  const name = query.name || "";
+  // The registered name wins over the one in the link, which anyone can write.
+  const name = (address && people.find((p) => same(p.address, address))?.name) || query.name || "";
   const groupId = Number(query.group) || 0;
 
   // Being added to a group, or removed from one, shows up without a reload.
