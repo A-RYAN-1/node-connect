@@ -159,6 +159,11 @@ claim waits on the relayer key being set in production.</sub>
   and `GET /api/reads` (see `/api/docs`).
 - **Pending and failed states**: a message shows at once as sending; if the API refuses it, it stays
   in the thread as not sent with Retry and Discard.
+- **Disappearing messages**: a per-chat timer (off, 1 day, 7 days) that both sides see. Either friend sets
+  it for a direct chat, the owner for a group, and it applies to messages sent from then on. An expired
+  message leaves the chat at once and its ciphertext is erased when the chat is next read or by the daily job.
+  The row saying who wrote to whom and when stays, because mining roots are recomputed from it.
+  API: `POST /api/timers`.
 - **Live thread**: the open conversation polls every 4 seconds while the tab is visible.
 - **Mining**: the Mine page shows yesterday's claim, solves the proof of work in a Web Worker and sends
   `Mining.claim`; the server builds each day's Merkle tree from message counts (never content) and

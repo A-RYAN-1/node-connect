@@ -265,6 +265,14 @@ async function main() {
     await carol.page.locator(".bubble", { hasText: "count me in" }).waitFor();
     await shot(alice.page, "06-group-chat");
 
+    // The owner turns on disappearing messages; a member sees it and cannot change it.
+    await alice.page.getByLabel("Disappear after").selectOption("86400");
+    await alice.page.getByText("who wrote and when is kept").waitFor();
+    await bob.page.getByText("who wrote and when is kept").waitFor();
+    assert.equal(await bob.page.getByLabel("Disappear after").inputValue(), "86400");
+    assert.equal(await bob.page.getByLabel("Disappear after").isDisabled(), true);
+    await shot(alice.page, "06a-disappearing");
+
     // Alice removes Carol and sends again: Bob reads it, Carol loses the room and never sees it.
     await alice.page.getByRole("button", { name: "Members" }).click();
     await shot(alice.page, "07-group-members");

@@ -497,6 +497,25 @@ input {
   color: var(--muted);
 }
 
+.timer-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) 8px;
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.timer-bar .input {
+  flex: none;
+  width: auto;
+  min-width: 0;
+  padding: 2px 8px;
+  font-size: 13px;
+}
+
 .messages {
   flex: 1;
   display: flex;
