@@ -63,7 +63,7 @@ export const sendGroupCiphertext = (group, version, ciphertext) =>
   call("POST", "/api/groups/messages", { group, version, ciphertext }).then((r) => r.message);
 
 export const listGroupThread = (group, limit = 100) =>
-  call("GET", `/api/groups/messages?group=${group}&limit=${limit}`).then((r) => r.messages);
+  call("GET", `/api/groups/messages?group=${group}&limit=${limit}`);
 
 export const getReads = (peer) =>
   call("GET", peer ? `/api/reads?with=${peer}` : "/api/reads");
@@ -71,4 +71,7 @@ export const getReads = (peer) =>
 export const markReadUpTo = (target, upTo) => call("POST", "/api/reads", { ...target, upTo });
 
 export const listThread = (other, limit = 100) =>
-  call("GET", `/api/messages?with=${other}&limit=${limit}`).then((r) => r.messages);
+  call("GET", `/api/messages?with=${other}&limit=${limit}`);
+
+// target is { with: address } or { group: id }.
+export const setChatTimer = (target, seconds) => call("POST", "/api/timers", { ...target, seconds });

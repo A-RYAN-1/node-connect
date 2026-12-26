@@ -19,6 +19,7 @@ function routes(api) {
     "/api/groups/members": api.groupMembers,
     "/api/groups/messages": api.groupMessages,
     "/api/reads": api.reads,
+    "/api/timers": api.timers,
     "/api/health": api.health,
     "/api/mining/batch": api.miningBatch,
     "/api/mining/proof": api.miningProof,

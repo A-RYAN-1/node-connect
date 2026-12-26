@@ -101,6 +101,30 @@ const Composer = ({ placeholder, onSend }) => {
   );
 };
 
+// The open chat's disappearing-message timer. Everyone in the chat sees it;
+// canChange is false for group members who are not the owner.
+const TimerBar = ({ target, canChange }) => {
+  const { chatSeconds, changeTimer } = useContext(ChatAppContext);
+  if (!canChange && !chatSeconds) return null;
+  return (
+    <div className="timer-bar">
+      <label htmlFor="chat-timer">Disappear after</label>
+      <select
+        id="chat-timer"
+        className="input"
+        value={chatSeconds}
+        disabled={!canChange}
+        onChange={(e) => changeTimer(target, Number(e.target.value))}
+      >
+        <option value={0}>Off</option>
+        <option value={86400}>1 day</option>
+        <option value={604800}>7 days</option>
+      </select>
+      {chatSeconds > 0 && <span>New messages are erased; who wrote and when is kept.</span>}
+    </div>
+  );
+};
+
 const Unlock = ({ what }) => {
   const { unlock, unlocking } = useContext(ChatAppContext);
   return (
@@ -205,6 +229,7 @@ const Conversation = ({ name, address }) => {
         <Unlock what={`you and ${name}`} />
       ) : (
         <>
+          <TimerBar target={{ with: address }} canChange />
           <div className="messages">
             {friendMsg.length === 0 && mine.length === 0 && (
               <p className="side-empty">
@@ -407,6 +432,7 @@ const GroupConversation = ({ id }) => {
       ) : (
         <>
           {showMembers && <Members group={group} onClose={closeMembers} />}
+          <TimerBar target={{ group: id }} canChange={group.isOwner} />
           <div className="messages" key={key}>
             {groupMsg.length === 0 && mine.length === 0 && (
               <p className="side-empty">

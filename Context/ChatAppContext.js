@@ -17,6 +17,7 @@ import {
   signIn,
   sendCiphertext,
   listThread,
+  setChatTimer,
   listGroups,
   createGroupRoom,
   addGroupMember,
@@ -61,6 +62,7 @@ export const ChatAppProvider = ({ children }) => {
   const [groupMsg, setGroupMsg] = useState([]);
   const [unread, setUnread] = useState({ direct: {}, groups: {} });
   const [theirRead, setTheirRead] = useState(0);
+  const [chatSeconds, setChatSeconds] = useState(0);
   const [latest, setLatest] = useState({ direct: {}, groups: {} });
   const [leaderboard, setLeaderboard] = useState([]);
   const [tokenBalance, setTokenBalance] = useState(0);
@@ -345,7 +347,8 @@ export const ChatAppProvider = ({ children }) => {
     async (address) => {
       if (!keysRef.current || !sessionRef.current) return;
       try {
-        const rows = await listThread(address);
+        const { messages: rows, timer } = await listThread(address);
+        setChatSeconds(timer);
         setFriendMsg(rows.map(toBubble).reverse());
       } catch (err) {
         if (err.status === 401) lostSession();
@@ -359,6 +362,7 @@ export const ChatAppProvider = ({ children }) => {
 
   const clearThread = useCallback(() => {
     setFriendMsg([]);
+    setChatSeconds(0);
     setTheirRead(0);
   }, []);
 
@@ -393,7 +397,8 @@ export const ChatAppProvider = ({ children }) => {
     async (id) => {
       if (!keysRef.current || !sessionRef.current) return;
       try {
-        const rows = await listGroupThread(id);
+        const { messages: rows, timer } = await listGroupThread(id);
+        setChatSeconds(timer);
         const group = groupsRef.current.find((g) => g.id === id);
         setGroupMsg(
           rows
@@ -418,7 +423,19 @@ export const ChatAppProvider = ({ children }) => {
     []
   );
 
-  const clearGroupThread = useCallback(() => setGroupMsg([]), []);
+  const clearGroupThread = useCallback(() => {
+    setGroupMsg([]);
+    setChatSeconds(0);
+  }, []);
+
+  const changeTimer = async (target, seconds) => {
+    try {
+      setChatSeconds((await setChatTimer(target, seconds)).timer);
+    } catch (err) {
+      if (err.status === 401) lostSession();
+      setError(errorMessage(err));
+    }
+  };
 
   // Wraps one room key for each address; everyone needs a registered chat key.
   const wrapFor = (addresses, roomKey, name) =>
@@ -595,6 +612,8 @@ export const ChatAppProvider = ({ children }) => {
         unread,
         previewOf,
         theirRead,
+        chatSeconds,
+        changeTimer,
         refreshReads,
         markRead,
         groups,
