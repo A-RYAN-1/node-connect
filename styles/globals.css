@@ -509,8 +509,11 @@ input {
 }
 
 .timer-bar .input {
+  flex: none;
   width: auto;
-  padding: 4px 8px;
+  min-width: 0;
+  padding: 2px 8px;
+  font-size: 13px;
 }
 
 .messages {
