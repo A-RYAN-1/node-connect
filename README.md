@@ -34,11 +34,11 @@
 
 <p align="center">
   <a href="https://node-connect-sigma.vercel.app">
-    <img src="docs/images/chat.png" width="90%" alt="Chat screen on a desktop: one list of friends and groups with the last message and its time, the open group Weekend trip on the right, the account name and a 0 TOK balance in the header">
+    <img src="docs/images/chat.png" width="90%" alt="Chat screen on a desktop: one list of friends and groups with the last message and its time, the open group Weekend trip on the right with disappearing messages set to 1 day, the account name and a 0 TOK balance in the header">
   </a>
 </p>
 
-<p align="center"><sub>Last updated: 2026-12-25 &middot; Live on Vercel (free), contracts on the Hoodi testnet &middot; rework in progress (see <a href="#status-and-roadmap">roadmap</a>)</sub></p>
+<p align="center"><sub>Last updated: 2026-12-26 &middot; Live on Vercel (free), contracts on the Hoodi testnet &middot; rework in progress (see <a href="#status-and-roadmap">roadmap</a>)</sub></p>
 
 ---
 
