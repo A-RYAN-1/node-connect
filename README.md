@@ -38,7 +38,7 @@
   </a>
 </p>
 
-<p align="center"><sub>Last updated: 2026-12-26 &middot; Live on Vercel (free), contracts on the Hoodi testnet &middot; rework in progress (see <a href="#status-and-roadmap">roadmap</a>)</sub></p>
+<p align="center"><sub>Last updated: 2026-12-27 &middot; Live on Vercel (free), contracts on the Hoodi testnet &middot; rework in progress (see <a href="#status-and-roadmap">roadmap</a>)</sub></p>
 
 ---
 
@@ -78,6 +78,14 @@ transactions on the Hoodi testnet, so the account needs a little Hoodi ETH, whic
 faucet such as the
 [Google Cloud faucet](https://cloud.google.com/application/web3/faucet/ethereum/hoodi) or the
 [PoW faucet](https://hoodi-faucet.pk910.de/). Sending and reading messages costs no gas.
+
+No wallet? Choose **Try a sample chat** on the first screen, or open
+[/demo](https://node-connect-sigma.vercel.app/demo). It shows two chats and a group on made-up
+data, read only: nothing is sent, signed or stored.
+
+<p align="center">
+  <img src="docs/images/sample-chat.png" width="90%" alt="Sample chats page without a wallet: three made-up chats on the left with a note that nothing is sent or signed, the Weekend trip group open on the right, and a disabled message box beside a Chat for real button">
+</p>
 
 Things to try in the first two minutes (use two MetaMask accounts, one per browser profile):
 
