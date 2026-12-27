@@ -30,7 +30,8 @@ const NavBar = () => {
   const [creating, setCreating] = useState(false);
   const { pathname, query } = useRouter();
   // Inside a conversation the phone shows the thread full screen, so the bottom bar steps aside.
-  const inThread = pathname === "/" && Boolean(query.address || query.group);
+  const inThread =
+    (pathname === "/" && Boolean(query.address || query.group)) || (pathname === "/demo" && Boolean(query.c));
   const {
     account,
     userName,

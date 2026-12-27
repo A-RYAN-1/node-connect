@@ -4,65 +4,13 @@ import { useRouter } from "next/router";
 
 import { ChatAppContext } from "../Context/ChatAppContext";
 import { NETWORK } from "../Context/config";
-import { formatClock, formatDayLabel, formatListTime, shortAddress } from "../Utils/apiFeature";
-import { Avatar, EmptyState, GroupDialog, Icon, SafetyDialog, Skeleton, Spinner } from "../Components/index";
-
-const BackIcon = () => (
-  <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-    <path d="M12 4 6 10l6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-);
+import { formatListTime, shortAddress } from "../Utils/apiFeature";
+import { Avatar, Bubbles, EmptyState, GroupDialog, Icon, SafetyDialog, Skeleton, Spinner } from "../Components/index";
 
 const POLL_MS = 4000;
 const MAX_CHARS = 1000;
 
 const same = (a, b) => a.toLowerCase() === b.toLowerCase();
-
-// Decrypted messages followed by the ones still sending or failed. In a group
-// each message from someone else shows who wrote it.
-const Bubbles = ({ messages, pending, account, labelFor, retryMessage, dismissMessage, seenUpTo = 0 }) => {
-  // "Seen" goes under the newest of my messages the other person has read.
-  const seenId = Math.max(0, ...messages.filter((m) => same(m.sender, account) && m.id <= seenUpTo).map((m) => m.id));
-  return (
-    <>
-      {messages.map((m, i) => {
-        const label = formatDayLabel(m.timestamp);
-        const newDay = i === 0 || label !== formatDayLabel(messages[i - 1].timestamp);
-        return (
-          <React.Fragment key={m.id}>
-            {newDay && <div className="day-sep"><span>{label}</span></div>}
-            <div className={`bubble ${same(m.sender, account) ? "mine" : ""} ${m.readable ? "" : "unreadable"}`}>
-              {labelFor && !same(m.sender, account) && <div className="bubble-author">{labelFor(m.sender)}</div>}
-              {m.text}
-              <div className="bubble-meta">
-                {formatClock(m.timestamp)}
-                {m.id === seenId && " \u00b7 Seen"}
-              </div>
-            </div>
-          </React.Fragment>
-        );
-      })}
-      {pending.map((m) => (
-        <div key={m.id} className={`bubble mine pending ${m.state}`}>
-          {m.text}
-          {m.state === "sending" ? (
-            <div className="bubble-meta">Sending</div>
-          ) : (
-            <div className="bubble-meta">
-              Not sent: {m.reason}{" "}
-              <button type="button" className="link" onClick={() => retryMessage(m.id)}>
-                Retry
-              </button>{" "}
-              <button type="button" className="link" onClick={() => dismissMessage(m.id)}>
-                Discard
-              </button>
-            </div>
-          )}
-        </div>
-      ))}
-    </>
-  );
-};
 
 const Unread = ({ count }) =>
   count ? (
@@ -201,7 +149,7 @@ const Conversation = ({ name, address }) => {
     <section className="chat-main" aria-label={`Chat with ${name}`}>
       <div className="chat-head">
         <Link href="/" className="back" aria-label="Back to friends">
-          <BackIcon />
+          <Icon name="back" size={20} />
         </Link>
         <Avatar name={name} address={address} size={36} />
         <div className="friend-text">
@@ -401,7 +349,7 @@ const GroupConversation = ({ id }) => {
     <section className="chat-main" aria-label={`Group ${title}`}>
       <div className="chat-head">
         <Link href="/" className="back" aria-label="Back to chats">
-          <BackIcon />
+          <Icon name="back" size={20} />
         </Link>
         <Avatar name={title} address={`group-${id}`} size={36} />
         <div className="friend-text">
@@ -516,6 +464,9 @@ const Chat = () => {
             {connecting && <Spinner />}
             {connecting ? "Check MetaMask" : "Connect wallet"}
           </button>
+          <Link href="/demo" className="btn">
+            Try a sample chat
+          </Link>
         </EmptyState>
       </div>
     );
