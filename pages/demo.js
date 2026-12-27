@@ -90,10 +90,12 @@ const Demo = () => {
           </div>
           <div className="unlock-banner">
             <Icon name="lock" size={18} />
-            <p>Made-up data. Nothing is sent or signed.</p>
-            <Link href="/" className="btn btn-small">
-              Use your wallet
-            </Link>
+            <p>
+              Made-up data. Nothing is sent or signed.{" "}
+              <Link href="/" className="link">
+                Use your wallet
+              </Link>
+            </p>
           </div>
           <ul className="friend-list">
             {chats.map((c) => {
