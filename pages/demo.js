@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 
@@ -50,11 +50,14 @@ const CHATS = [
   },
 ];
 
+// The visit time, to the minute so it holds still between renders.
+const minuteNow = () => Math.floor(Date.now() / 60000) * 60;
+const never = () => () => {};
+
 const Demo = () => {
   const { query } = useRouter();
   // Times are relative to the visit, so they are read after mount, not at build time.
-  const [now, setNow] = useState(0);
-  useEffect(() => setNow(Math.floor(Date.now() / 1000)), []);
+  const now = useSyncExternalStore(never, minuteNow, () => 0);
 
   if (!now) {
     return (
