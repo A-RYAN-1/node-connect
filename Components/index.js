@@ -9,5 +9,6 @@ import Icon from "./Icon";
 import Skeleton from "./Skeleton";
 import MiningDays from "./MiningDays";
 import SafetyDialog from "./SafetyDialog";
+import Bubbles from "./Bubbles";
 
-export { NavBar, Avatar, AccountDialog, GroupDialog, EmptyState, Notice, Spinner, Icon, Skeleton, MiningDays, SafetyDialog };
+export { NavBar, Avatar, AccountDialog, GroupDialog, EmptyState, Notice, Spinner, Icon, Skeleton, MiningDays, SafetyDialog, Bubbles };

@@ -135,6 +135,20 @@ async function main() {
       await page.goto(base, { waitUntil: "domcontentloaded" });
       return { page, address };
     };
+    // A visitor with no wallet reads the sample chat; the page never calls the API.
+    const visitor = await browser.newPage({ viewport: { width: Number(process.env.E2E_WIDTH) || 1280, height: Number(process.env.E2E_HEIGHT) || 800 } });
+    const calls = [];
+    visitor.on("request", (r) => r.url().includes("/api/") && calls.push(r.url()));
+    await visitor.goto(base, { waitUntil: "domcontentloaded" });
+    await visitor.getByRole("link", { name: "Try a sample chat" }).click();
+    await shot(visitor, "00a-sample-list");
+    await visitor.getByRole("link", { name: /Weekend trip/ }).click();
+    await visitor.locator(".bubble-author").first().waitFor();
+    assert.equal(await visitor.getByLabel("Message", { exact: true }).isDisabled(), true);
+    await shot(visitor, "00b-sample-group");
+    assert.deepEqual(calls, []);
+    await visitor.close();
+
     const alice = await open(KEYS.alice);
     const bob = await open(KEYS.bob);
 
