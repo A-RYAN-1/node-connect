@@ -26,7 +26,8 @@ async function verify(address, constructorArguments, attempts = 5) {
 async function main() {
   const file = path.join(__dirname, "..", "deployments", `${hre.network.name}.json`);
   const d = require(file);
-  await verify(d.registry, []);
+  await verify(d.forwarder, []);
+  await verify(d.registry, [d.forwarder]);
   await verify(d.chatAnchor, [d.deployer, d.relayer]);
   await verify(d.mining, [d.registry, d.chatAnchor]);
   await verify(d.token, [d.mining]);

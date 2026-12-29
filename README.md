@@ -73,9 +73,9 @@ work and sends one claim transaction.
 ## Try it live
 
 Open **https://node-connect-sigma.vercel.app** in a browser with the
-[MetaMask](https://metamask.io) extension. Creating an account and answering friend requests are
-transactions on the Hoodi testnet, so the account needs a little Hoodi ETH, which is free from a
-faucet such as the
+[MetaMask](https://metamask.io) extension. Creating an account and friend requests cost you
+nothing: you sign them and the app's relayer pays the gas. Only claiming a mining reward is your
+own transaction, which needs a little Hoodi ETH, free from a faucet such as the
 [Google Cloud faucet](https://cloud.google.com/application/web3/faucet/ethereum/hoodi) or the
 [PoW faucet](https://hoodi-faucet.pk910.de/). Sending and reading messages costs no gas.
 
@@ -91,7 +91,7 @@ Things to try in the first two minutes (use two MetaMask accounts, one per brows
 
 1. **Connect wallet** and approve the network switch: the app adds Hoodi to MetaMask if it is missing.
 2. **Create an account** with a username: MetaMask asks you to sign a text that creates your chat
-   key, then to confirm one transaction that stores your name and public key.
+   key, to sign in, and to sign your name and public key. No transaction and no gas.
 3. Open **Find people** and send a request; the other account sees it there and accepts.
 4. Open the chat, choose **Unlock messages** (two signatures, no gas) and send a message: it shows
    as sending, then lands in the thread. The other side sees it within a few seconds.
@@ -488,7 +488,9 @@ adding a friend and sending a message on Hoodi.
   one can be shown, but the contract cannot check it. A claim needs an account at least a day old and
   can only be made the day after the activity.
 - The abuse score is measured only on simulated accounts whose behaviour I wrote, so the numbers show it separates those shapes, not real users. A new honest account that sends several messages inside one minute to one friend can be flagged and earn nothing that day. The weights in `lib/server/abuseModel.json` are frozen: retraining changes which senders are flagged, so past batches would no longer recompute to their anchored roots.
-- Creating an account and answering a friend request still cost a MetaMask confirmation and gas.
+- Joining and friend requests are paid by one relayer wallet with testnet ETH, capped at 10 a day
+  per wallet and 200 a day in total. When it is empty or the cap is reached, they wait until it is
+  topped up or the next day. Claiming a reward is still the user's own transaction.
 - Friend and user lists are rebuilt from contract events and one read per user on every load; fine
   for a demo-sized network, not for thousands of users.
 - The browser test uses mock wallets, not MetaMask. The encrypted flow was checked on the live site on 2026-10-23 through the real API with two throwaway wallets (see Status); the MetaMask screens themselves were not clicked through.

@@ -4,12 +4,13 @@ import { useRouter } from "next/router";
 import {
   checkIfWalletConnected,
   connectWallet as requestWallet,
-  connectingWithContract,
   hasWallet,
   queryAllLogs,
   readRegistry,
   readToken,
   signWithWallet,
+  signForRelay,
+  waitForRelay,
   errorMessage,
 } from "../Utils/apiFeature";
 import {
@@ -24,6 +25,7 @@ import {
   removeGroupMember,
   sendGroupCiphertext,
   listGroupThread,
+  relayCall,
   getReads,
   markReadUpTo,
 } from "../Utils/chatApi";
@@ -306,17 +308,18 @@ export const ChatAppProvider = ({ children }) => {
     }
   }, [account]);
 
-  // Sends a transaction and waits for it to be mined. Returns true when it
-  // went through, so the caller can keep its input when it did not.
-  const runTransaction = async (label, send, after) => {
+  // A Registry call that costs the user nothing: they sign it, the relayer sends it. Returns true
+  // when it went through, so the caller can keep its input when it did not.
+  const runRelayed = async (label, method, args, after) => {
     setBusy(label);
     try {
-      const contract = await connectingWithContract();
-      const tx = await send(contract);
-      await tx.wait();
+      await ensureSession();
+      const { hash } = await relayCall(await signForRelay(account, method, args));
+      await waitForRelay(hash);
       await after();
       return true;
     } catch (err) {
+      if (err.status === 401) lostSession();
       setError(errorMessage(err));
       return false;
     } finally {
@@ -498,36 +501,20 @@ export const ChatAppProvider = ({ children }) => {
       setBusy("");
       return false;
     }
-    return runTransaction(
-      "account",
-      (contract) => contract.register(name.trim(), toHex(keys.publicKey)),
-      () => loadAccount(account)
-    );
+    return runRelayed("account", "register", [name.trim(), toHex(keys.publicKey)], () => loadAccount(account));
   };
 
   const requestFriend = (address) =>
-    runTransaction(
-      `friend:${address}`,
-      (contract) => contract.request(address),
-      () => loadAccount(account)
-    );
+    runRelayed(`friend:${address}`, "request", [address], () => loadAccount(account));
 
   const acceptFriend = (address, name) =>
-    runTransaction(
-      `friend:${address}`,
-      (contract) => contract.accept(address),
-      async () => {
-        await loadAccount(account);
-        router.push({ pathname: "/", query: { name, address } });
-      }
-    );
+    runRelayed(`friend:${address}`, "accept", [address], async () => {
+      await loadAccount(account);
+      router.push({ pathname: "/", query: { name, address } });
+    });
 
   const declineFriend = (address) =>
-    runTransaction(
-      `friend:${address}`,
-      (contract) => contract.decline(address),
-      () => loadAccount(account)
-    );
+    runRelayed(`friend:${address}`, "decline", [address], () => loadAccount(account));
 
   // The message shows at once as sending. If the API refuses it, it stays in
   // the thread as failed with a retry; nothing is lost.

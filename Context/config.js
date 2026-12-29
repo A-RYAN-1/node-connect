@@ -24,6 +24,11 @@ export const REGISTRY_ADDRESS = address(
   process.env.NEXT_PUBLIC_REGISTRY_ADDRESS
 );
 
+export const FORWARDER_ADDRESS = address(
+  "NEXT_PUBLIC_FORWARDER_ADDRESS",
+  process.env.NEXT_PUBLIC_FORWARDER_ADDRESS
+);
+
 export const TOKEN_ADDRESS = address(
   "NEXT_PUBLIC_TOKEN_ADDRESS",
   process.env.NEXT_PUBLIC_TOKEN_ADDRESS

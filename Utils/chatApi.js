@@ -46,6 +46,9 @@ export const signIn = async (address, sign) => {
   return (await call("POST", "/api/auth/verify", { message, signature })).address;
 };
 
+// A signed Registry call that the server sends and pays for.
+export const relayCall = (signed) => call("POST", "/api/relay", signed);
+
 export const sendCiphertext = (recipient, ciphertext) =>
   call("POST", "/api/messages", { recipient, ciphertext }).then((r) => r.message);
 

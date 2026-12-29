@@ -18,7 +18,9 @@ async function main() {
     throw new Error("Set RELAYER_ADDRESS to the public address of the relayer wallet");
   }
 
-  const registry = await hre.ethers.deployContract("Registry");
+  const forwarder = await hre.ethers.deployContract("Forwarder");
+  await forwarder.waitForDeployment();
+  const registry = await hre.ethers.deployContract("Registry", [await forwarder.getAddress()]);
   await registry.waitForDeployment();
   const anchor = await hre.ethers.deployContract("ChatAnchor", [deployer.address, relayer]);
   await anchor.waitForDeployment();
@@ -33,6 +35,7 @@ async function main() {
     chainId: Number((await hre.ethers.provider.getNetwork()).chainId),
     deployer: deployer.address,
     relayer,
+    forwarder: await forwarder.getAddress(),
     registry: await registry.getAddress(),
     chatAnchor: await anchor.getAddress(),
     mining: await mining.getAddress(),

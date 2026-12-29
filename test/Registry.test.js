@@ -6,7 +6,7 @@ const { ENCRYPTION_KEY, befriend } = require("./helpers");
 describe("Registry", function () {
   async function fixture() {
     const [alice, bob, carol] = await ethers.getSigners();
-    const registry = await ethers.deployContract("Registry");
+    const registry = await ethers.deployContract("Registry", [ethers.ZeroAddress]);
     await registry.connect(alice).register("alice", ENCRYPTION_KEY);
     await registry.connect(bob).register("bob", ENCRYPTION_KEY);
     return { registry, alice, bob, carol };
@@ -18,7 +18,7 @@ describe("Registry", function () {
   describe("profiles", function () {
     it("registers and emits Registered", async function () {
       const [alice] = await ethers.getSigners();
-      const registry = await ethers.deployContract("Registry");
+      const registry = await ethers.deployContract("Registry", [ethers.ZeroAddress]);
       await expect(registry.register("alice", ENCRYPTION_KEY))
         .to.emit(registry, "Registered")
         .withArgs(alice.address, "alice", ENCRYPTION_KEY);
@@ -145,6 +145,60 @@ describe("Registry", function () {
     it("cannot block yourself", async function () {
       const { registry, alice } = await loadFixture(fixture);
       await revertsWith(registry, registry.connect(alice).blockUser(alice.address), "SelfAction");
+    });
+  });
+
+  describe("relayed calls", function () {
+    async function relayFixture() {
+      const [relayer, alice, mallory] = await ethers.getSigners();
+      const forwarder = await ethers.deployContract("Forwarder");
+      const registry = await ethers.deployContract("Registry", [await forwarder.getAddress()]);
+      const signed = async (signer, from) => {
+        const data = registry.interface.encodeFunctionData("register", ["alice", ENCRYPTION_KEY]);
+        const message = {
+          from: from.address,
+          to: await registry.getAddress(),
+          value: 0n,
+          gas: 300000n,
+          nonce: await forwarder.nonces(from.address),
+          deadline: (await ethers.provider.getBlock("latest")).timestamp + 300,
+          data,
+        };
+        const { chainId } = await ethers.provider.getNetwork();
+        const signature = await signer.signTypedData(
+          { name: "node-connect", version: "1", chainId, verifyingContract: await forwarder.getAddress() },
+          {
+            ForwardRequest: [
+              { name: "from", type: "address" },
+              { name: "to", type: "address" },
+              { name: "value", type: "uint256" },
+              { name: "gas", type: "uint256" },
+              { name: "nonce", type: "uint256" },
+              { name: "deadline", type: "uint48" },
+              { name: "data", type: "bytes" },
+            ],
+          },
+          message
+        );
+        return { ...message, signature };
+      };
+      return { forwarder, registry, relayer, alice, mallory, signed };
+    }
+
+    it("registers the signer, not the relayer who pays", async function () {
+      const { forwarder, registry, relayer, alice, signed } = await loadFixture(relayFixture);
+      const request = await signed(alice, alice);
+      await expect(forwarder.connect(relayer).execute(request))
+        .to.emit(registry, "Registered")
+        .withArgs(alice.address, "alice", ENCRYPTION_KEY);
+      expect(await registry.isRegistered(relayer.address)).to.equal(false);
+      // the nonce moved on, so the same signature cannot be sent twice
+      expect(await forwarder.verify(request)).to.equal(false);
+    });
+
+    it("refuses a request signed by somebody else", async function () {
+      const { forwarder, alice, mallory, signed } = await loadFixture(relayFixture);
+      expect(await forwarder.verify(await signed(mallory, alice))).to.equal(false);
     });
   });
 });
