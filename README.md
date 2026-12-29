@@ -266,10 +266,11 @@ source is verified on Blockscout.
 
 | Contract | Address | What it does |
 |---|---|---|
-| `NodeToken` (TOK) | [`0xC6a2...09b0`](https://eth-hoodi.blockscout.com/address/0xC6a2fbCB19E29371a35Bf721559902843F6e09b0) | ERC-20, hard cap of 21M, minted only by `Mining`, no admin |
-| `Registry` | [`0x6c03...1802`](https://eth-hoodi.blockscout.com/address/0x6c03e1B8273F0Dd3A6d4d7E28B21d15Ad9e71802) | profiles with an encryption key; friend request, accept, decline, remove, block |
+| `NodeToken` (TOK) | [`0xB560...4553`](https://eth-hoodi.blockscout.com/address/0xB56099a01A9513FA96C7C63A984a9aBDbA644553) | ERC-20, hard cap of 21M, minted only by `Mining`, no admin |
+| `Registry` | [`0x97A1...859c`](https://eth-hoodi.blockscout.com/address/0x97A15a25FA954eadbbaFd1289C59E6044E5c859c) | profiles with an encryption key; friend request, accept, decline, remove, block |
+| `Forwarder` | [`0xBA00...64cE`](https://eth-hoodi.blockscout.com/address/0xBA00431df9A98A756ece5400CeC44c9569E164cE) | OpenZeppelin ERC-2771 forwarder: a user signs joining and friend requests, the relayer sends them through `/api/relay` and pays the gas |
 | `ChatAnchor` | [`0x7604...f4cF`](https://eth-hoodi.blockscout.com/address/0x7604755AeA3D48b90F6b585bCD8333AF7Dbff4cF) | daily epochs; the relayer posts one Merkle root of activity per finished epoch |
-| `Mining` | [`0xcB3e...661f`](https://eth-hoodi.blockscout.com/address/0xcB3e522516E30436358D0622874BE358C0ea661f) | claim TOK with a Merkle proof of activity plus a proof-of-work nonce |
+| `Mining` | [`0xc264...235D`](https://eth-hoodi.blockscout.com/address/0xc2646860b9735b63aF4cFE237059B7fb210a235D) | claim TOK with a Merkle proof of activity plus a proof-of-work nonce |
 
 Mining rules: at least 5 messages to one accepted friend in the epoch; the nonce hash covers the
 caller, so nobody can reuse another's work; one claim per user per epoch and at most 100 per epoch;
