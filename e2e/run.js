@@ -67,6 +67,11 @@ const installWallet = async (context, key) => {
       case "personal_sign":
         // MetaMask accepts hex or plain text; hex is decoded, anything else signed as text.
         return wallet.signMessage(/^0x([0-9a-f]{2})+$/i.test(params[0]) ? Buffer.from(params[0].slice(2), "hex") : params[0]);
+      case "eth_signTypedData_v4": {
+        const { domain, types, message } = JSON.parse(params[1]);
+        delete types.EIP712Domain;
+        return wallet.signTypedData(domain, types, message);
+      }
       case "eth_sendTransaction": {
         const { from, ...tx } = params[0];
         const sent = await wallet.sendTransaction(tx);
@@ -106,6 +111,10 @@ async function main() {
     NEXT_PUBLIC_NETWORK: "localhost",
     NEXT_PUBLIC_REGISTRY_ADDRESS: d.registry,
     NEXT_PUBLIC_TOKEN_ADDRESS: d.token,
+    NEXT_PUBLIC_FORWARDER_ADDRESS: d.forwarder,
+    FORWARDER_ADDRESS: d.forwarder,
+    // Hardhat development account #1 (public test key), the local relayer.
+    RELAYER_PRIVATE_KEY: "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d",
     NEXT_PUBLIC_MINING_ADDRESS: d.mining,
     NEXT_PUBLIC_REGISTRY_START_BLOCK: "0",
     DATABASE_URL: "memory",
@@ -152,7 +161,7 @@ async function main() {
     const alice = await open(KEYS.alice);
     const bob = await open(KEYS.bob);
 
-    // Each wallet connects and creates its account (chat key signature plus one transaction).
+    // Each wallet connects and creates its account with signatures only; the relayer pays.
     for (const [who, name] of [[alice, "Alice"], [bob, "Bob"]]) {
       const { page } = who;
       await page.getByRole("button", { name: "Create account" }).first().click();
@@ -161,6 +170,9 @@ async function main() {
       await page.getByRole("heading", { name: "Chats", exact: true }).waitFor();
     }
     await shot(alice.page, "01-friends-empty");
+
+    // Joining cost the user no gas: the wallet sent no transaction at all.
+    assert.equal(await new JsonRpcProvider(RPC, undefined, { staticNetwork: true }).getTransactionCount(alice.address), 0);
 
     // Alice asks Bob; Bob accepts.
     await alice.page.goto(`${base}/alluser`, { waitUntil: "domcontentloaded" });

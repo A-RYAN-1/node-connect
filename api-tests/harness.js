@@ -21,6 +21,7 @@ function routes(api) {
     "/api/reads": api.reads,
     "/api/timers": api.timers,
     "/api/health": api.health,
+    "/api/relay": api.relay,
     "/api/mining/batch": api.miningBatch,
     "/api/mining/proof": api.miningProof,
     "/api/mining/history": api.miningHistory,

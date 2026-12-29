@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity 0.8.28;
 
+import {ERC2771Context} from "@openzeppelin/contracts/metatx/ERC2771Context.sol";
+
 /// @title Registry
 /// @notice Identity and friendships of node-connect. A friendship needs a
 ///         request and an acceptance. Lists are not stored as arrays: clients
 ///         rebuild them from the events, so no function has unbounded cost.
-contract Registry {
+///         Calls may come through the trusted forwarder (ERC-2771), so a user
+///         can sign for free and a relayer pays the gas.
+contract Registry is ERC2771Context {
     struct Profile {
         string name;
         bytes32 encryptionKey; // X25519 public key used to encrypt messages to this user
@@ -40,6 +44,8 @@ contract Registry {
     error BlockedByRecipient();
     error BlockedByYou();
 
+    constructor(address forwarder) ERC2771Context(forwarder) {}
+
     modifier onlyRegistered(address user) {
         // slither-disable-next-line incorrect-equality
         if (_profiles[user].registeredAt == 0) revert NotRegistered(user);
@@ -48,78 +54,78 @@ contract Registry {
 
     /// @notice Creates the caller's profile.
     function register(string calldata name, bytes32 encryptionKey) external {
-        if (_profiles[msg.sender].registeredAt != 0) revert AlreadyRegistered();
+        if (_profiles[_msgSender()].registeredAt != 0) revert AlreadyRegistered();
         _checkProfile(name, encryptionKey);
-        _profiles[msg.sender] = Profile(name, encryptionKey, uint64(block.timestamp));
-        emit Registered(msg.sender, name, encryptionKey);
+        _profiles[_msgSender()] = Profile(name, encryptionKey, uint64(block.timestamp));
+        emit Registered(_msgSender(), name, encryptionKey);
     }
 
     /// @notice Changes the caller's name and encryption key.
     function updateProfile(string calldata name, bytes32 encryptionKey)
         external
-        onlyRegistered(msg.sender)
+        onlyRegistered(_msgSender())
     {
         _checkProfile(name, encryptionKey);
-        Profile storage profile = _profiles[msg.sender];
+        Profile storage profile = _profiles[_msgSender()];
         profile.name = name;
         profile.encryptionKey = encryptionKey;
-        emit ProfileUpdated(msg.sender, name, encryptionKey);
+        emit ProfileUpdated(_msgSender(), name, encryptionKey);
     }
 
     /// @notice Asks `to` to become a friend.
-    function request(address to) external onlyRegistered(msg.sender) onlyRegistered(to) {
-        if (to == msg.sender) revert SelfAction();
-        if (_friends[msg.sender][to]) revert AlreadyFriends();
-        if (_blocked[to][msg.sender]) revert BlockedByRecipient();
-        if (_blocked[msg.sender][to]) revert BlockedByYou();
-        if (_requested[msg.sender][to]) revert AlreadyRequested();
-        _requested[msg.sender][to] = true;
-        emit FriendRequested(msg.sender, to);
+    function request(address to) external onlyRegistered(_msgSender()) onlyRegistered(to) {
+        if (to == _msgSender()) revert SelfAction();
+        if (_friends[_msgSender()][to]) revert AlreadyFriends();
+        if (_blocked[to][_msgSender()]) revert BlockedByRecipient();
+        if (_blocked[_msgSender()][to]) revert BlockedByYou();
+        if (_requested[_msgSender()][to]) revert AlreadyRequested();
+        _requested[_msgSender()][to] = true;
+        emit FriendRequested(_msgSender(), to);
     }
 
     /// @notice Accepts the request `from` sent to the caller.
     function accept(address from) external {
-        if (!_requested[from][msg.sender]) revert NoRequest();
-        if (_blocked[msg.sender][from]) revert BlockedByYou();
-        delete _requested[from][msg.sender];
+        if (!_requested[from][_msgSender()]) revert NoRequest();
+        if (_blocked[_msgSender()][from]) revert BlockedByYou();
+        delete _requested[from][_msgSender()];
         // A request in the other direction is now redundant.
-        delete _requested[msg.sender][from];
-        _friends[msg.sender][from] = true;
-        _friends[from][msg.sender] = true;
-        emit FriendAccepted(from, msg.sender);
+        delete _requested[_msgSender()][from];
+        _friends[_msgSender()][from] = true;
+        _friends[from][_msgSender()] = true;
+        emit FriendAccepted(from, _msgSender());
     }
 
     /// @notice Declines the request `from` sent to the caller.
     function decline(address from) external {
-        if (!_requested[from][msg.sender]) revert NoRequest();
-        delete _requested[from][msg.sender];
-        emit FriendDeclined(from, msg.sender);
+        if (!_requested[from][_msgSender()]) revert NoRequest();
+        delete _requested[from][_msgSender()];
+        emit FriendDeclined(from, _msgSender());
     }
 
     /// @notice Ends a friendship, for both sides.
     function remove(address friend) external {
-        if (!_friends[msg.sender][friend]) revert NotFriends();
-        delete _friends[msg.sender][friend];
-        delete _friends[friend][msg.sender];
-        emit FriendRemoved(msg.sender, friend);
+        if (!_friends[_msgSender()][friend]) revert NotFriends();
+        delete _friends[_msgSender()][friend];
+        delete _friends[friend][_msgSender()];
+        emit FriendRemoved(_msgSender(), friend);
     }
 
     /// @notice Blocks `user`: ends any friendship and pending requests, and
     ///         stops new requests from them.
-    function blockUser(address user) external onlyRegistered(msg.sender) {
-        if (user == msg.sender) revert SelfAction();
-        _blocked[msg.sender][user] = true;
-        delete _friends[msg.sender][user];
-        delete _friends[user][msg.sender];
-        delete _requested[msg.sender][user];
-        delete _requested[user][msg.sender];
-        emit Blocked(msg.sender, user);
+    function blockUser(address user) external onlyRegistered(_msgSender()) {
+        if (user == _msgSender()) revert SelfAction();
+        _blocked[_msgSender()][user] = true;
+        delete _friends[_msgSender()][user];
+        delete _friends[user][_msgSender()];
+        delete _requested[_msgSender()][user];
+        delete _requested[user][_msgSender()];
+        emit Blocked(_msgSender(), user);
     }
 
     /// @notice Lifts a block.
     function unblockUser(address user) external {
-        delete _blocked[msg.sender][user];
-        emit Unblocked(msg.sender, user);
+        delete _blocked[_msgSender()][user];
+        emit Unblocked(_msgSender(), user);
     }
 
     function isRegistered(address user) external view returns (bool) {

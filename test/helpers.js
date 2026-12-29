@@ -7,14 +7,15 @@ const ENCRYPTION_KEY = ethers.id("encryption-key");
 
 async function deployCore(relayer) {
   const [admin] = await ethers.getSigners();
-  const registry = await ethers.deployContract("Registry");
+  const forwarder = await ethers.deployContract("Forwarder");
+  const registry = await ethers.deployContract("Registry", [await forwarder.getAddress()]);
   const anchor = await ethers.deployContract("ChatAnchor", [admin.address, relayer.address]);
   const mining = await ethers.deployContract("Mining", [
     await registry.getAddress(),
     await anchor.getAddress(),
   ]);
   const token = await ethers.getContractAt("NodeToken", await mining.token());
-  return { registry, anchor, mining, token };
+  return { forwarder, registry, anchor, mining, token };
 }
 
 async function befriend(registry, a, b) {

@@ -32,9 +32,9 @@ const AccountDialog = ({ onClose }) => {
       >
         <h2 id="account-title">Create your account</h2>
         <p>
-          Pick the name your friends will see. It is stored on the chain, so
-          MetaMask will ask you to sign a text that creates your chat key and then
-          to confirm one transaction.
+          Pick the name your friends will see. It is stored on the chain, and it
+          costs you nothing: MetaMask asks for three signatures, which create your
+          chat key, sign you in and send your name. We pay the network fee.
         </p>
         <div className="field">
           <label htmlFor="account-name">Name</label>

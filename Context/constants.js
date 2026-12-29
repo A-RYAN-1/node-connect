@@ -1,9 +1,10 @@
 import registry from "./Registry.json";
 import token from "./NodeToken.json";
-import { NETWORK, MINING_ADDRESS, REGISTRY_ADDRESS, TOKEN_ADDRESS } from "./config";
+import { FORWARDER_ADDRESS, NETWORK, MINING_ADDRESS, REGISTRY_ADDRESS, TOKEN_ADDRESS } from "./config";
 
 export const RegistryAddress = REGISTRY_ADDRESS;
 export const RegistryABI = registry.abi;
+export const ForwarderAddress = FORWARDER_ADDRESS;
 export const TokenAddress = TOKEN_ADDRESS;
 export const TokenABI = token.abi;
 export const MiningAddress = MINING_ADDRESS;

@@ -3,11 +3,13 @@ import { BrowserProvider, Contract, JsonRpcProvider } from "ethers";
 import {
   RegistryAddress,
   RegistryABI,
+  ForwarderAddress,
   TokenAddress,
   TokenABI,
   handleNetworkSwitch,
 } from "../Context/constants";
 import { NETWORK, REGISTRY_START_BLOCK } from "../Context/config";
+import { RELAY_GAS } from "../lib/relay";
 
 export const hasWallet = () =>
   typeof window !== "undefined" && Boolean(window.ethereum);
@@ -37,11 +39,36 @@ const readProvider = () => new JsonRpcProvider(NETWORK.rpcUrls[0], undefined, { 
 export const readRegistry = () => new Contract(RegistryAddress, RegistryABI, readProvider());
 export const readToken = () => new Contract(TokenAddress, TokenABI, readProvider());
 
-// The Registry with the wallet as signer, for transactions.
-export const connectingWithContract = async () => {
+const FORWARD_TYPES = {
+  ForwardRequest: [
+    { name: "from", type: "address" },
+    { name: "to", type: "address" },
+    { name: "value", type: "uint256" },
+    { name: "gas", type: "uint256" },
+    { name: "nonce", type: "uint256" },
+    { name: "deadline", type: "uint48" },
+    { name: "data", type: "bytes" },
+  ],
+};
+
+// Signs a Registry call for the relayer to send. A signature only: no transaction and no gas.
+export const signForRelay = async (from, method, args) => {
   if (!hasWallet()) throw new Error("MetaMask is not installed");
   const signer = await new BrowserProvider(window.ethereum).getSigner();
-  return new Contract(RegistryAddress, RegistryABI, signer);
+  const forwarder = new Contract(ForwarderAddress, ["function nonces(address) view returns (uint256)"], readProvider());
+  const data = readRegistry().interface.encodeFunctionData(method, args);
+  const deadline = Math.floor(Date.now() / 1000) + 300;
+  const signature = await signer.signTypedData(
+    { name: "node-connect", version: "1", chainId: parseInt(NETWORK.chainId, 16), verifyingContract: ForwarderAddress },
+    FORWARD_TYPES,
+    { from, to: RegistryAddress, value: 0, gas: RELAY_GAS, nonce: await forwarder.nonces(from), deadline, data }
+  );
+  return { data, deadline, signature };
+};
+
+export const waitForRelay = async (hash) => {
+  const receipt = await readProvider().waitForTransaction(hash, 1, 90000);
+  if (receipt?.status !== 1) throw new Error("The chain did not accept the request. Try again.");
 };
 
 export const signWithWallet = (message, account) =>
