@@ -19,6 +19,7 @@ function routes(api) {
     "/api/groups/members": api.groupMembers,
     "/api/groups/messages": api.groupMessages,
     "/api/reads": api.reads,
+    "/api/push": api.push,
     "/api/timers": api.timers,
     "/api/health": api.health,
     "/api/relay": api.relay,
@@ -53,7 +54,7 @@ async function startServer(overrides = {}) {
     // Everyone is a friend unless a test lists the pairs that are.
     areFriends: async (a, b) => (overrides.friendsOnly ? friends.has([a, b].sort().join(":")) : true),
   };
-  const api = createApi({ config, store, chain: overrides.chain || chain, now: overrides.now, log: () => {} });
+  const api = createApi({ config, store, chain: overrides.chain || chain, push: overrides.push, now: overrides.now, log: () => {} });
   const table = routes(api);
 
   const server = http.createServer(async (req, res) => {

@@ -1181,3 +1181,12 @@ input {
     animation: none;
   }
 }
+
+/* Keeps the bell beside the title and New group at the end of the row. */
+.side-head .push-toggle {
+  margin-left: auto;
+}
+
+.side-head .push-toggle + .new-group {
+  margin-left: var(--space-2);
+}
