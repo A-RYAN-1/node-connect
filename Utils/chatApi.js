@@ -76,5 +76,11 @@ export const markReadUpTo = (target, upTo) => call("POST", "/api/reads", { ...ta
 export const listThread = (other, limit = 100) =>
   call("GET", `/api/messages?with=${other}&limit=${limit}`);
 
+export const pushKey = () => call("GET", "/api/push").then((r) => r.publicKey);
+
+export const savePush = (subscription) => call("POST", "/api/push", subscription);
+
+export const dropPush = (endpoint) => call("DELETE", "/api/push", { endpoint });
+
 // target is { with: address } or { group: id }.
 export const setChatTimer = (target, seconds) => call("POST", "/api/timers", { ...target, seconds });

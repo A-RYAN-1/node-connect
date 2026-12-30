@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 
 import { ChatAppContext } from "../Context/ChatAppContext";
+import { usePush } from "../lib/client/push";
 import { NETWORK } from "../Context/config";
 import { formatListTime, shortAddress } from "../Utils/apiFeature";
 import { Avatar, Bubbles, EmptyState, GroupDialog, Icon, SafetyDialog, Skeleton, Spinner } from "../Components/index";
@@ -411,6 +412,7 @@ const Chat = () => {
   const { account, userName, ready, friendLists, people, connectWallet, connecting, groups, unlocked, unlock, unlocking, loadGroups, unread, previewOf, refreshReads } =
     useContext(ChatAppContext);
   const [creating, setCreating] = useState(false);
+  const push = usePush(account, unlocked);
   const incoming = people.filter((p) => p.relation === "incoming").length;
   const { query } = useRouter();
   const address = query.address || "";
@@ -516,6 +518,19 @@ const Chat = () => {
         <aside className="chat-side" aria-label="Chats">
           <div className="side-head">
             <h1 className="side-title">Chats</h1>
+            {(push.state === "on" || (push.state === "off" && !push.banner)) && (
+              <button
+                type="button"
+                className="btn btn-small push-toggle"
+                onClick={push.toggle}
+                disabled={push.busy}
+                aria-pressed={push.state === "on"}
+                aria-label="Notifications"
+                title={push.state === "on" ? "Notifications are on" : "Notifications are off"}
+              >
+                <Icon name={push.state === "on" ? "bell" : "bellOff"} size={18} />
+              </button>
+            )}
             {unlocked && friendLists.length > 0 && (
               <button type="button" className="btn btn-small new-group" onClick={() => setCreating(true)}>
                 <Icon name="people" size={18} />
@@ -532,6 +547,24 @@ const Chat = () => {
                 {unlocking ? "Check MetaMask" : "Unlock"}
               </button>
             </div>
+          )}
+          {push.banner && (
+            <div className="unlock-banner">
+              <Icon name="bell" size={18} />
+              <p>Get message alerts.</p>
+              <button type="button" className="btn btn-small" onClick={push.toggle} disabled={push.busy}>
+                {push.busy && <Spinner />}
+                Turn on
+              </button>
+              <button type="button" className="btn btn-small push-close" onClick={push.close} aria-label="Hide this">
+                <Icon name="close" size={16} />
+              </button>
+            </div>
+          )}
+          {push.failed && (
+            <p className="members-note" role="alert">
+              {push.failed}
+            </p>
           )}
           {incoming > 0 && (
             <Link href="/alluser" className="request-banner">
