@@ -518,7 +518,7 @@ const Chat = () => {
         <aside className="chat-side" aria-label="Chats">
           <div className="side-head">
             <h1 className="side-title">Chats</h1>
-            {(push.state === "on" || push.state === "off") && (
+            {(push.state === "on" || (push.state === "off" && !push.banner)) && (
               <button
                 type="button"
                 className="btn btn-small push-toggle"
@@ -551,12 +551,12 @@ const Chat = () => {
           {push.banner && (
             <div className="unlock-banner">
               <Icon name="bell" size={18} />
-              <p>Get notified of new messages.</p>
+              <p>Get message alerts.</p>
               <button type="button" className="btn btn-small" onClick={push.toggle} disabled={push.busy}>
                 {push.busy && <Spinner />}
                 Turn on
               </button>
-              <button type="button" className="btn btn-small" onClick={push.close} aria-label="Hide this">
+              <button type="button" className="btn btn-small push-close" onClick={push.close} aria-label="Hide this">
                 <Icon name="close" size={16} />
               </button>
             </div>

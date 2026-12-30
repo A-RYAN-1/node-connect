@@ -264,7 +264,7 @@ async function main() {
       await who.page.getByRole("complementary", { name: "Chats" }).getByRole("button", { name: "Unlock" }).click();
       await who.page.getByRole("complementary", { name: "Chats" }).getByRole("button", { name: "Unlock" }).waitFor({ state: "detached" });
       // Once unlocked, the list offers notifications.
-      await who.page.getByText("Get notified of new messages.").waitFor();
+      await who.page.getByText("Get message alerts.").waitFor();
       await shot(who.page, "05a-notify-offer");
     };
     await unlockGroups(alice);
