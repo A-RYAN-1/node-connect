@@ -38,7 +38,7 @@
   </a>
 </p>
 
-<p align="center"><sub>Last updated: 2026-12-27 &middot; Live on Vercel (free), contracts on the Hoodi testnet &middot; rework in progress (see <a href="#status-and-roadmap">roadmap</a>)</sub></p>
+<p align="center"><sub>Last updated: 2026-12-29 &middot; Live on Vercel (free), contracts on the Hoodi testnet &middot; rework in progress (see <a href="#status-and-roadmap">roadmap</a>)</sub></p>
 
 ---
 
@@ -85,6 +85,10 @@ data, read only: nothing is sent, signed or stored.
 
 <p align="center">
   <img src="docs/images/sample-chat.png" width="90%" alt="Sample chats page without a wallet: three made-up chats on the left with a note that nothing is sent or signed, the Weekend trip group open on the right, and a disabled message box beside a Chat for real button">
+</p>
+
+<p align="center">
+  <img src="docs/images/create-account.png" width="90%" alt="Create your account dialog: it says joining costs nothing, MetaMask asks for three signatures and the app pays the network fee">
 </p>
 
 Things to try in the first two minutes (use two MetaMask accounts, one per browser profile):
@@ -513,6 +517,7 @@ adding a friend and sending a message on Hoodi.
 - [x] Group chats with a shared room key locked per member, owner adds and removes, new key on removal
       (built 2026-11-19: 12 API tests on groups, browser test with three wallets)
 - [x] Unread counts and read receipts as metadata only (built 2026-11-24: 7 API tests, passing in memory and on Neon)
+- [x] Joining and friend requests without gas: signed by you, relayed and paid by the app (built 2026-12-29: 2 contract tests, 5 API tests, browser test)
 - [x] Mining page with your past days and the reason a day paid nothing (built 2026-12-23: 60 API tests in memory, browser test)
 - [x] Safety number, a verified mark and a warning when a verified key changes (built 2026-12-25: 6 unit tests, browser test
       with a key changed on the local chain)
