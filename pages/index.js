@@ -525,7 +525,7 @@ const Chat = () => {
                 onClick={push.toggle}
                 disabled={push.busy}
                 aria-pressed={push.state === "on"}
-                aria-label="New message notifications"
+                aria-label="Notifications"
                 title={push.state === "on" ? "Notifications are on" : "Notifications are off"}
               >
                 <Icon name={push.state === "on" ? "bell" : "bellOff"} size={18} />
