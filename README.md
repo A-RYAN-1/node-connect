@@ -38,7 +38,7 @@
   </a>
 </p>
 
-<p align="center"><sub>Last updated: 2026-12-29 &middot; Live on Vercel (free), contracts on the Hoodi testnet &middot; rework in progress (see <a href="#status-and-roadmap">roadmap</a>)</sub></p>
+<p align="center"><sub>Last updated: 2026-12-30 &middot; Live on Vercel (free), contracts on the Hoodi testnet &middot; rework in progress (see <a href="#status-and-roadmap">roadmap</a>)</sub></p>
 
 ---
 
@@ -176,6 +176,10 @@ claim waits on the relayer key being set in production.</sub>
   message leaves the chat at once and its ciphertext is erased when the chat is next read or by the daily job.
   The row saying who wrote to whom and when stays, because mining roots are recomputed from it.
   API: `POST /api/timers`.
+- **Installable, with new-message alerts**: the site installs as an app. After Unlock, the chat list offers
+  alerts for this browser. The push carries nothing, no sender, chat or content; the notification says only
+  "New message" and opens the app. A bell turns them off. On iPhone and iPad they work only once the site is
+  added to the Home Screen.
 - **Live thread**: the open conversation polls every 4 seconds while the tab is visible.
 - **Mining**: the Mine page shows yesterday's claim, solves the proof of work in a Web Worker and sends
   `Mining.claim`; the server builds each day's Merkle tree from message counts (never content) and
@@ -196,6 +200,11 @@ claim waits on the relayer key being set in production.</sub>
 - **Leaderboard** of every user by TOK balance.
 - **Messages and groups API**: documented at `/api/docs` (OpenAPI 3 and Swagger UI).
 - **Local chain mode**: the same app runs against a Hardhat node with test accounts.
+
+<p align="center">
+  <img src="docs/images/notifications-phone.png" width="32%" alt="Chat list on a phone offering message alerts with a Turn on button">
+</p>
+<p align="center"><sub>The offer on the chat list, from the browser test on a local chain with demo accounts (2026-12-30)</sub></p>
 
 ## Why it exists
 
@@ -432,6 +441,7 @@ All of them are listed with comments in [`.env.example`](.env.example).
 | `DATABASE_URL` | Neon Postgres connection string. Secret. | API, `npm run db:migrate` |
 | `RELAYER_PRIVATE_KEY` | Key of the relayer wallet that posts each day's root to `ChatAnchor`. Secret: host secret store only. | anchor job |
 | `CRON_SECRET`, `BATCH_BASE_URL` | Bearer secret the daily job sends to `/api/mining/anchor`, and the site's origin written into each anchor. | anchor job |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Web push key pair (`npx web-push generate-vapid-keys`) and an optional contact address. Without the pair, alerts are off. | API |
 | `SESSION_SECRET` | 32+ random characters encrypting the session cookie. Secret. | API |
 | `SIWE_ALLOWED_DOMAINS` | Host(s) a sign-in message may name, for example `node-connect-sigma.vercel.app` | API (required in production) |
 | `SIWE_CHAIN_ID`, `MESSAGES_PER_MINUTE`, `REGISTRY_ADDRESS`, `HOODI_RPC_URL` | Optional overrides (defaults: 560048, 30, the Registry in `deployments/hoodi.json`, the public node); the API uses the last two to check friendships | API, optional |
@@ -482,6 +492,9 @@ adding a friend and sending a message on Hoodi.
 - The safety number protects friends who compared it. A key that changes for someone never verified gives no
   warning, and the marks do not follow you to another browser.
 - Opening messages needs a signature per page load (the key is not stored anywhere).
+- Alerts: on 2026-12-30 a live send reached the push service (a made-up address was rejected and removed);
+  delivery to a real phone or desktop has not been checked. The server now also stores one push address
+  per browser that asked, tied to the wallet.
 - Groups: only the owner changes the members, a group cannot be renamed or deleted, and a member
   removed from a group keeps whatever they already decrypted. A member added later reads from the key
   version they were added to, not the older history. The server sees who is in a group and when
@@ -521,6 +534,7 @@ adding a friend and sending a message on Hoodi.
 - [x] Mining page with your past days and the reason a day paid nothing (built 2026-12-23: 60 API tests in memory, browser test)
 - [x] Safety number, a verified mark and a warning when a verified key changes (built 2026-12-25: 6 unit tests, browser test
       with a key changed on the local chain)
+- [x] Installable app with new-message alerts that carry no content (built 2026-12-30: API tests, browser test)
 - [ ] Production checks again (Slither in CI, API tests, Lighthouse), then this README
 
 ## Credits
