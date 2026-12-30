@@ -118,6 +118,8 @@ async function main() {
     NEXT_PUBLIC_MINING_ADDRESS: d.mining,
     NEXT_PUBLIC_REGISTRY_START_BLOCK: "0",
     DATABASE_URL: "memory",
+    // Throwaway web push keys, so the app offers notifications. Nothing is ever sent.
+    ...((keys) => ({ VAPID_PUBLIC_KEY: keys.publicKey, VAPID_PRIVATE_KEY: keys.privateKey }))(require("web-push").generateVAPIDKeys()),
     SESSION_SECRET: "e2e-session-secret-e2e-session-secret",
     SIWE_CHAIN_ID: String(d.chainId),
     SIWE_ALLOWED_DOMAINS: `localhost:${PORT}`,
@@ -138,6 +140,7 @@ async function main() {
   try {
     const open = async (key) => {
       const context = await browser.newContext({ viewport: { width: Number(process.env.E2E_WIDTH) || 1280, height: Number(process.env.E2E_HEIGHT) || 800 } });
+      await context.grantPermissions(["notifications"], { origin: base });
       const address = await installWallet(context, key);
       const page = await context.newPage();
       page.setDefaultTimeout(60000);
@@ -260,6 +263,9 @@ async function main() {
       await who.page.goto(base, { waitUntil: "domcontentloaded" });
       await who.page.getByRole("complementary", { name: "Chats" }).getByRole("button", { name: "Unlock" }).click();
       await who.page.getByRole("complementary", { name: "Chats" }).getByRole("button", { name: "Unlock" }).waitFor({ state: "detached" });
+      // Once unlocked, the list offers notifications.
+      await who.page.getByText("Get notified of new messages.").waitFor();
+      await shot(who.page, "05a-notify-offer");
     };
     await unlockGroups(alice);
     await alice.page.getByRole("button", { name: "New group" }).click();
