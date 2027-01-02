@@ -38,7 +38,7 @@
   </a>
 </p>
 
-<p align="center"><sub>Last updated: 2026-12-30 &middot; Live on Vercel (free), contracts on the Hoodi testnet &middot; rework in progress (see <a href="#status-and-roadmap">roadmap</a>)</sub></p>
+<p align="center"><sub>Last updated: 2027-01-02 &middot; Live on Vercel (free), contracts on the Hoodi testnet &middot; rework in progress (see <a href="#status-and-roadmap">roadmap</a>)</sub></p>
 
 ---
 
@@ -124,6 +124,10 @@ Things to try in the first two minutes (use two MetaMask accounts, one per brows
     <td width="50%"><img src="docs/images/chats-phone.png" width="49%" alt="Chat list on a phone with a bottom tab bar"> <img src="docs/images/group-chat-phone.png" width="49%" alt="Group chat Weekend trip on a phone, full screen with a back button"><p align="center"><sub>On a phone: the list with a bottom tab bar, and a group conversation (<a href="#features">how groups work</a>)</sub></p></td>
     <td width="50%"><img src="docs/images/group-members.png" alt="Members sheet of Weekend trip: Alice as owner, Bob and Carol each with a Remove button, and a note that removing someone starts a new room key"><p align="center"><sub>The owner's member list; Remove starts a new room key</sub></p></td>
   </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/picture.png" alt="Alice's chat with Bob showing a picture Bob sent, a test pattern of three colour bars, under two text messages"><p align="center"><sub>A picture, decrypted in the friend's browser (<a href="#features">how pictures work</a>)</sub></p></td>
+    <td width="50%" align="center"><img src="docs/images/picture-phone.png" width="50%" alt="On a phone, a chosen picture waits above the message box with a note that it is encrypted before it leaves, and Remove and Send picture buttons"><p align="center"><sub>The preview before sending, on a phone</sub></p></td>
+  </tr>
 </table>
 
 <sub>Screenshots: the chat, group and Find people pictures are from the browser test
@@ -133,7 +137,8 @@ and chat pictures are from the same test on 2026-12-25, with the key changed on 
 pictures the list of days is sample data from that test, and the claimed day is set in the local
 contract. The Leaderboard picture is older (2026-11-12, a local chain with demo accounts, one real
 claim) and shows the previous top bar. The live site shows the same screens for Hoodi accounts; a live
-claim waits on the relayer key being set in production.</sub>
+claim waits on the relayer key being set in production. The two picture screenshots are from the
+same test on 2027-01-02; the picture in them is a generated test pattern.</sub>
 
 ## Features
 
@@ -486,8 +491,11 @@ adding a friend and sending a message on Hoodi.
 
 **Live check, 2026-12-23 (PR #14 on production):** the five pages load at 1440 and 390 px with no sideways scrolling; a throwaway wallet signed in and read its chat list data (empty, from Neon); signed out, the same call answers 401. The mining history (PR #16) answered the same way: 200 with no days for the new wallet, 401 signed out; a day with messages was checked by the tests only. A conversation between two accounts was not run on the live site for this release.
 
+**Live check, 2027-01-02 (PR #28 on production):** one throwaway wallet stored an encrypted picture (150,000 test bytes, 266,752 characters sealed) for a friend, who fetched it and decrypted the same bytes; a third wallet got 404 and a signed-out request 401. The upload went through the real API; the attach and viewer screens were not clicked on the live site.
+
 **Known limitations**
 
+- Pictures: still images only, sent as JPEG of at most 200 KB, so fine detail is lost. A picture in a chat with no disappearing timer stays stored, counting towards the total ceiling. The server sees who sent a picture to which chat, when and how large it is.
 - The server sees who messages whom and when, and can drop a message; it cannot read one. Losing
   the wallet means losing the key: old messages cannot be opened again.
 - The safety number protects friends who compared it. A key that changes for someone never verified gives no
@@ -536,6 +544,7 @@ adding a friend and sending a message on Hoodi.
 - [x] Safety number, a verified mark and a warning when a verified key changes (built 2026-12-25: 6 unit tests, browser test
       with a key changed on the local chain)
 - [x] Installable app with new-message alerts that carry no content (built 2026-12-30: API tests, browser test)
+- [x] Encrypted picture sharing (built 2027-01-02: 4 API tests, browser test)
 - [ ] Production checks again (Slither in CI, API tests, Lighthouse), then this README
 
 ## Credits
