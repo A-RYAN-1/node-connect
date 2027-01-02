@@ -171,6 +171,7 @@ claim waits on the relayer key being set in production.</sub>
   and `GET /api/reads` (see `/api/docs`).
 - **Pending and failed states**: a message shows at once as sending; if the API refuses it, it stays
   in the thread as not sent with Retry and Discard.
+- **Pictures**: send one in a friend or group chat. The browser redraws it (dropping the file's camera and place data), shrinks it to a JPEG of at most 200 KB and encrypts it with the chat's key, so the server stores only ciphertext. It follows the disappearing timer. Limits: 20 pictures a wallet a day and a total storage ceiling.
 - **Disappearing messages**: a per-chat timer (off, 1 day, 7 days) that both sides see. Either friend sets
   it for a direct chat, the owner for a group, and it applies to messages sent from then on. An expired
   message leaves the chat at once and its ciphertext is erased when the chat is next read or by the daily job.

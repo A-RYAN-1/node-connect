@@ -1196,3 +1196,19 @@ input {
 .side-head .push-toggle + .new-group {
   margin-left: var(--space-2);
 }
+
+/* Pictures. The preview keeps one shape so the thread does not jump as it loads. */
+.picture { display: block; border: 0; padding: 0; background: none; cursor: pointer; }
+.picture img, .picture-empty { display: block; width: 220px; max-width: 100%; aspect-ratio: 4 / 3; border-radius: var(--radius); }
+.picture img { object-fit: cover; }
+.picture-empty { display: grid; place-content: center; text-align: center; padding: var(--space-3); border: 1px solid currentColor; font-size: var(--text-sm); }
+.viewer { width: 100%; height: 100%; max-width: 100%; max-height: 100%; border: 0; padding: var(--space-4); background: #000; color: #fff; }
+.viewer[open] { display: grid; gap: var(--space-3); align-content: center; justify-items: center; }
+.viewer img { max-width: 100%; max-height: 80vh; border-radius: var(--radius); }
+.viewer .btn { min-height: 44px; color: var(--text); }
+.attach { min-width: 44px; min-height: 44px; display: grid; place-content: center; }
+.attach-preview { display: grid; gap: var(--space-2); padding: var(--space-3); border-top: 1px solid var(--border); background: var(--surface); }
+.attach-preview img { max-width: 220px; max-height: 30vh; border-radius: var(--radius); }
+.attach-preview p, .attach-problem { margin: 0; color: var(--muted); font-size: var(--text-sm); }
+.attach-problem { padding: var(--space-2) var(--space-3); color: var(--danger); }
+.attach-actions { display: flex; gap: var(--space-2); }

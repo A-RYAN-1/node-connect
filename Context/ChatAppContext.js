@@ -28,6 +28,8 @@ import {
   relayCall,
   getReads,
   markReadUpTo,
+  uploadImage,
+  fetchImage,
 } from "../Utils/chatApi";
 import {
   KEY_MESSAGE,
@@ -43,11 +45,19 @@ import {
   safetyNumber,
 } from "../lib/client/crypto";
 import { readVerified, saveVerified, trustOf } from "../lib/client/verified";
+import { imageIdOf, imageText, isPicture } from "../lib/client/image";
 
 export const ChatAppContext = React.createContext();
 
 const sameAddress = (a, b) => a.toLowerCase() === b.toLowerCase();
 const UNREADABLE = "This message could not be decrypted.";
+
+// A decrypted message is text, or the id of a picture in the same chat.
+const content = (text, chat) => {
+  if (text === null) return { text: UNREADABLE, readable: false };
+  const id = imageIdOf(text);
+  return id ? { text: "", image: { id, ...chat }, readable: true } : { text, readable: true };
+};
 
 export const ChatAppProvider = ({ children }) => {
   const [account, setAccount] = useState("");
@@ -264,7 +274,7 @@ export const ChatAppProvider = ({ children }) => {
     const author = mine ? "You: " : group ? `${nameOf(row.sender)}: ` : "";
     return {
       time: Math.floor(new Date(row.createdAt).getTime() / 1000),
-      text: text === null ? "Encrypted message" : `${author}${text}`,
+      text: text === null ? "Encrypted message" : `${author}${imageIdOf(text) ? "Picture" : text}`,
     };
   };
 
@@ -339,8 +349,7 @@ export const ChatAppProvider = ({ children }) => {
     return {
       id: row.id,
       sender: row.sender,
-      text: text ?? UNREADABLE,
-      readable: text !== null,
+      ...content(text, { peer: other }),
       timestamp: Math.floor(new Date(row.createdAt).getTime() / 1000),
     };
   };
@@ -411,8 +420,7 @@ export const ChatAppProvider = ({ children }) => {
               return {
                 id: row.id,
                 sender: row.sender,
-                text: text ?? UNREADABLE,
-                readable: text !== null,
+                ...content(text, { group: id }),
                 timestamp: Math.floor(new Date(row.createdAt).getTime() / 1000),
               };
             })
@@ -527,15 +535,22 @@ export const ChatAppProvider = ({ children }) => {
         const group = groupsRef.current.find((g) => g.id === pending.group);
         const roomKey = group?.roomKeys.get(group.version);
         if (!roomKey) throw new Error("This group's key is not available on this device.");
-        await sendGroupCiphertext(group.id, group.version, encryptRoom(pending.text, roomKey));
+        let text = pending.text;
+        if (pending.picture) {
+          const target = { group: group.id, version: group.version };
+          text = imageText(await uploadImage(target, encryptRoom(pending.picture, roomKey)));
+        }
+        await sendGroupCiphertext(group.id, group.version, encryptRoom(text, roomKey));
         setPendingMsg((list) => list.filter((m) => m.id !== pending.id));
         await readGroupMessages(group.id);
         return true;
       }
       refuseChangedKey(pending.to);
       const recipient = peopleRef.current.find((p) => sameAddress(p.address, pending.to));
-      const ciphertext = encrypt(pending.text, keysRef.current.secretKey, recipient.key);
-      await sendCiphertext(pending.to, ciphertext);
+      const seal = (value) => encrypt(value, keysRef.current.secretKey, recipient.key);
+      let text = pending.text;
+      if (pending.picture) text = imageText(await uploadImage({ recipient: pending.to }, seal(pending.picture)));
+      await sendCiphertext(pending.to, seal(text));
       setPendingMsg((list) => list.filter((m) => m.id !== pending.id));
       await readMessage(pending.to);
       return true;
@@ -552,29 +567,31 @@ export const ChatAppProvider = ({ children }) => {
     }
   };
 
-  const sendMessage = async ({ msg, address }) => {
-    const text = msg?.trim();
-    if (!text || !address) return false;
+  const sendMessage = async ({ msg, picture, address }) => {
+    const text = picture ? "" : msg?.trim();
+    if ((!text && !picture) || !address) return false;
     const pending = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       to: address,
       sender: account,
       text,
+      picture,
       state: "sending",
     };
     setPendingMsg((list) => [...list, pending]);
     return deliver(pending);
   };
 
-  const sendGroupMessage = async ({ msg, groupId }) => {
-    const text = msg?.trim();
-    if (!text || !groupId) return false;
+  const sendGroupMessage = async ({ msg, picture, groupId }) => {
+    const text = picture ? "" : msg?.trim();
+    if ((!text && !picture) || !groupId) return false;
     const pending = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       to: `group:${groupId}`,
       group: groupId,
       sender: account,
       text,
+      picture,
       state: "sending",
     };
     setPendingMsg((list) => [...list, pending]);
@@ -588,6 +605,24 @@ export const ChatAppProvider = ({ children }) => {
 
   const dismissMessage = (id) =>
     setPendingMsg((list) => list.filter((m) => m.id !== id));
+
+  // The picture behind a message, decrypted with that chat's key; null when it is gone.
+  const loadPicture = useCallback(async ({ id, peer, group }) => {
+    try {
+      const row = await fetchImage(id);
+      let url = null;
+      if (group) {
+        const roomKey = groupsRef.current.find((g) => g.id === group)?.roomKeys.get(row.version);
+        if (roomKey) url = decryptRoom(row.ciphertext, roomKey);
+      } else {
+        const key = peopleRef.current.find((p) => sameAddress(p.address, peer))?.key;
+        if (key) url = decrypt(row.ciphertext, keysRef.current.secretKey, key);
+      }
+      return isPicture(url) ? url : null;
+    } catch {
+      return null;
+    }
+  }, []);
 
   const friendLists = people.filter((p) => p.relation === "friend");
 
@@ -612,6 +647,7 @@ export const ChatAppProvider = ({ children }) => {
         addMember,
         removeMember,
         sendGroupMessage,
+        loadPicture,
         nameOf,
         trustIn,
         safetyNumberWith,

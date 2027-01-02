@@ -82,5 +82,11 @@ export const savePush = (subscription) => call("POST", "/api/push", subscription
 
 export const dropPush = (endpoint) => call("DELETE", "/api/push", { endpoint });
 
+// target is { recipient } or { group, version }.
+export const uploadImage = (target, ciphertext) =>
+  call("POST", "/api/images", { ...target, ciphertext }).then((r) => r.id);
+
+export const fetchImage = (id) => call("GET", `/api/images?id=${id}`);
+
 // target is { with: address } or { group: id }.
 export const setChatTimer = (target, seconds) => call("POST", "/api/timers", { ...target, seconds });
