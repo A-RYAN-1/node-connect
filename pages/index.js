@@ -5,6 +5,7 @@ import { useRouter } from "next/router";
 import { ChatAppContext } from "../Context/ChatAppContext";
 import { usePush } from "../lib/client/push";
 import { NETWORK } from "../Context/config";
+import { shrink } from "../lib/client/image";
 import { formatListTime, shortAddress } from "../Utils/apiFeature";
 import { Avatar, Bubbles, EmptyState, GroupDialog, Icon, SafetyDialog, Skeleton, Spinner } from "../Components/index";
 
@@ -20,8 +21,27 @@ const Unread = ({ count }) =>
     </span>
   ) : null;
 
-const Composer = ({ placeholder, onSend }) => {
+const Composer = ({ placeholder, onSend, onPicture }) => {
   const [text, setText] = useState("");
+  const [picture, setPicture] = useState("");
+  const [problem, setProblem] = useState("");
+  const file = useRef(null);
+  const attach = async (e) => {
+    const chosen = e.target.files[0];
+    // Cleared so the same file can be picked again.
+    e.target.value = "";
+    if (!chosen) return;
+    setProblem("");
+    try {
+      setPicture(await shrink(chosen));
+    } catch (error) {
+      setProblem(error.message);
+    }
+  };
+  const sendPicture = () => {
+    onPicture(picture);
+    setPicture("");
+  };
   const submit = (e) => {
     e.preventDefault();
     const draft = text;
@@ -30,7 +50,31 @@ const Composer = ({ placeholder, onSend }) => {
     onSend(draft);
   };
   return (
+    <>
+      {problem && (
+        <p className="attach-problem" role="alert">
+          {problem}
+        </p>
+      )}
+      {picture && (
+        <div className="attach-preview">
+          <img src={picture} alt="Picture to send" />
+          <p>Encrypted on this device before it leaves. Resized to fit 1280 px.</p>
+          <div className="attach-actions">
+            <button type="button" className="btn" onClick={() => setPicture("")}>
+              Remove
+            </button>
+            <button type="button" className="btn btn-primary" onClick={sendPicture}>
+              Send picture
+            </button>
+          </div>
+        </div>
+      )}
     <form className="composer" onSubmit={submit}>
+      <input ref={file} type="file" accept="image/*" hidden onChange={attach} data-testid="picture-file" />
+      <button type="button" className="btn attach" aria-label="Attach a picture" onClick={() => file.current.click()}>
+        <Icon name="plus" size={20} />
+      </button>
       <label className="visually-hidden" htmlFor="message">
         Message
       </label>
@@ -47,6 +91,7 @@ const Composer = ({ placeholder, onSend }) => {
         Send
       </button>
     </form>
+    </>
   );
 };
 
@@ -206,7 +251,12 @@ const Conversation = ({ name, address }) => {
               </button>
             </div>
           ) : (
-            <Composer placeholder={`Message ${name}`} onSend={(msg) => sendMessage({ msg, address })} />
+            <Composer
+              key={address}
+              placeholder={`Message ${name}`}
+              onSend={(msg) => sendMessage({ msg, address })}
+              onPicture={(picture) => sendMessage({ picture, address })}
+            />
           )}
         </>
       )}
@@ -399,8 +449,10 @@ const GroupConversation = ({ id }) => {
             <div ref={end} />
           </div>
           <Composer
+            key={id}
             placeholder={`Message ${title}`}
             onSend={(msg) => sendGroupMessage({ msg, groupId: id })}
+            onPicture={(picture) => sendGroupMessage({ picture, groupId: id })}
           />
         </>
       )}

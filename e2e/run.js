@@ -245,6 +245,29 @@ async function main() {
     assert.equal(await bob.page.getByText("Seen").count(), 1);
     await shot(bob.page, "04b-seen");
 
+    // A picture: shrunk and encrypted in Bob's page, decrypted in Alice's.
+    const picture = await bob.page.evaluate(() => {
+      const canvas = Object.assign(document.createElement("canvas"), { width: 1600, height: 1200 });
+      const pen = canvas.getContext("2d");
+      for (const [i, colour] of ["#0f766e", "#e0f2f0", "#14171c"].entries()) {
+        pen.fillStyle = colour;
+        pen.fillRect(i * 533, 0, 534, 1200);
+      }
+      return canvas.toDataURL("image/png").split(",")[1];
+    });
+    await bob.page.getByTestId("picture-file").setInputFiles({ name: "venue.png", mimeType: "image/png", buffer: Buffer.from(picture, "base64") });
+    await bob.page.getByRole("button", { name: "Send picture" }).waitFor();
+    await shot(bob.page, "04e-picture-preview");
+    await bob.page.getByRole("button", { name: "Send picture" }).click();
+    await bob.page.locator(".bubble.pending").waitFor({ state: "detached" });
+    const received = alice.page.locator(".bubble .picture img");
+    await received.waitFor();
+    assert.equal(await received.evaluate((img) => img.decode().then(() => img.naturalWidth)), 1280);
+    await shot(alice.page, "04f-picture");
+    await alice.page.getByRole("button", { name: "Open picture" }).click();
+    await shot(alice.page, "04g-picture-open");
+    await alice.page.getByRole("button", { name: "Close" }).click();
+
     // Group chat: Carol joins the network, becomes Alice's friend, and Alice starts a room.
     const carol = await open(KEYS.carol);
     await carol.page.getByRole("button", { name: "Create account" }).first().click();

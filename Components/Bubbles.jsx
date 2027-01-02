@@ -1,5 +1,6 @@
 import React from "react";
 
+import Picture from "./Picture";
 import { formatClock, formatDayLabel } from "../Utils/apiFeature";
 
 const same = (a, b) => a.toLowerCase() === b.toLowerCase();
@@ -19,7 +20,7 @@ const Bubbles = ({ messages, pending = [], account, labelFor, retryMessage, dism
             {newDay && <div className="day-sep"><span>{label}</span></div>}
             <div className={`bubble ${same(m.sender, account) ? "mine" : ""} ${m.readable ? "" : "unreadable"}`}>
               {labelFor && !same(m.sender, account) && <div className="bubble-author">{labelFor(m.sender)}</div>}
-              {m.text}
+              {m.image ? <Picture image={m.image} /> : m.text}
               <div className="bubble-meta">
                 {formatClock(m.timestamp)}
                 {m.id === seenId && " \u00b7 Seen"}
@@ -30,7 +31,7 @@ const Bubbles = ({ messages, pending = [], account, labelFor, retryMessage, dism
       })}
       {pending.map((m) => (
         <div key={m.id} className={`bubble mine pending ${m.state}`}>
-          {m.text}
+          {m.picture ? <Picture url={m.picture} /> : m.text}
           {m.state === "sending" ? (
             <div className="bubble-meta">Sending</div>
           ) : (
